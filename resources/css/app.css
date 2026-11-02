@@ -1,0 +1,145 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@theme {
+    --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+
+    --color-ink: #15224f;
+    --color-ink-soft: #4a5678;
+    --color-fog: #eef1f8;
+    --color-mist: #d5dced;
+    --color-forest: #243b8c;
+    --color-forest-deep: #152968;
+    --color-leaf: #009b4c;
+    --color-leaf-bright: #00a651;
+    --color-sun: #00a651;
+    --color-sun-soft: #7ed9a8;
+    --color-coral: #c45c3a;
+    --color-surface: #f3f5fb;
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+    }
+
+    body {
+        @apply bg-surface font-sans text-ink antialiased;
+    }
+
+    *,
+    ::before,
+    ::after {
+        border-radius: 0 !important;
+    }
+
+    .login-input,
+    .login-input:focus {
+        color: var(--color-forest-deep) !important;
+        -webkit-text-fill-color: var(--color-forest-deep);
+        caret-color: var(--color-forest-deep);
+    }
+
+    .login-input::placeholder {
+        color: color-mix(in srgb, var(--color-ink-soft) 70%, transparent);
+        -webkit-text-fill-color: color-mix(in srgb, var(--color-ink-soft) 70%, transparent);
+        opacity: 1;
+    }
+
+    .login-input:-webkit-autofill,
+    .login-input:-webkit-autofill:hover,
+    .login-input:-webkit-autofill:focus {
+        -webkit-text-fill-color: var(--color-forest-deep) !important;
+        box-shadow: 0 0 0 1000px var(--color-fog) inset;
+        transition: background-color 9999s ease-in-out 0s;
+    }
+}
+
+@layer utilities {
+    .font-display {
+        font-family: var(--font-display);
+    }
+
+    .bg-mesh {
+        background-color: var(--color-forest-deep);
+        background-image:
+            radial-gradient(ellipse 80% 60% at 12% 18%, rgba(0, 166, 81, 0.26), transparent 55%),
+            radial-gradient(ellipse 70% 50% at 88% 8%, rgba(36, 59, 140, 0.55), transparent 50%),
+            linear-gradient(160deg, #0e1a4a 0%, #152968 45%, #1c347c 100%);
+    }
+
+    .bg-grid-fade {
+        background-image:
+            linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+        background-size: 44px 44px;
+        mask-image: radial-gradient(ellipse at center, black 25%, transparent 78%);
+    }
+
+    .bg-dash {
+        background-color: var(--color-surface);
+        background-image:
+            radial-gradient(ellipse 80% 45% at 0% 0%, rgba(36, 59, 140, 0.06), transparent 50%),
+            radial-gradient(ellipse 50% 35% at 100% 0%, rgba(0, 166, 81, 0.05), transparent 45%);
+    }
+
+    .panel {
+        @apply border border-mist bg-white;
+    }
+
+    .animate-rise {
+        animation: rise 0.65s ease-out both;
+    }
+
+    .animate-rise-delay-1 {
+        animation: rise 0.65s ease-out 0.07s both;
+    }
+
+    .animate-rise-delay-2 {
+        animation: rise 0.65s ease-out 0.14s both;
+    }
+
+    .animate-rise-delay-3 {
+        animation: rise 0.65s ease-out 0.21s both;
+    }
+
+    .animate-float {
+        animation: float 7s ease-in-out infinite;
+    }
+}
+
+@media print {
+    body {
+        background: white !important;
+    }
+
+    .report-sheet {
+        box-shadow: none !important;
+    }
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes float {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-10px);
+    }
+}
