@@ -18,9 +18,13 @@ class PaymentPeriodReport
     {
         $query = MstSekolah::query()->orderBy('id');
 
-        $unitIds = $user->accessibleUnitIds();
+        $unitIds = $user->reportSchoolIds();
 
         if ($unitIds !== null) {
+            if ($unitIds === []) {
+                return collect();
+            }
+
             $query->whereIn('id', $unitIds);
         }
 

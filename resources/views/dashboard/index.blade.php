@@ -4,82 +4,61 @@
 @section('meta_description', 'Beranda laporan pembayaran Yayasan Bina Amal.')
 
 @section('dashboard_content')
-<header class="animate-rise flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+<header class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
     <div>
-        <p class="text-sm font-medium text-leaf">Ringkasan 30 hari terakhir</p>
-        <h2 class="font-display mt-1 text-3xl font-bold tracking-tight text-forest-deep sm:text-4xl">Beranda</h2>
-        <p class="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
-            Pantau ringkasan pembayaran unit yang Anda akses, lalu buka laporan periode untuk detail per kelas dan siswa.
-        </p>
+        <h2 class="page-title">Beranda</h2>
+        <p class="page-subtitle">Ringkasan 30 hari terakhir untuk unit yang Anda akses.</p>
     </div>
-    <a
-        href="{{ route('laporan.index') }}"
-        class="inline-flex items-center justify-center gap-2 bg-forest px-5 py-3 text-sm font-semibold text-white transition hover:bg-forest-deep"
-    >
-        Buat Laporan
-        <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></svg>
-    </a>
+    <a href="{{ route('laporan.index') }}" class="btn-primary">Buat Laporan</a>
 </header>
 
-<section class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+<section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
     @foreach ([
-        ['label' => 'Unit diakses', 'value' => number_format($schoolCount), 'hint' => $canAccessAllUnits ? 'Semua unit tersedia' : 'Sesuai unit_id akun', 'delay' => 'animate-rise'],
-        ['label' => 'Transaksi invoice', 'value' => number_format($invoiceCount), 'hint' => $periodLabel, 'delay' => 'animate-rise-delay-1'],
-        ['label' => 'Total nominal', 'value' => number_format($invoiceTotal, 0, ',', '.'), 'hint' => 'FROM INVOICE saja', 'delay' => 'animate-rise-delay-2'],
-        ['label' => 'Siswa membayar', 'value' => number_format($payingStudents), 'hint' => 'Unique CUSTID', 'delay' => 'animate-rise-delay-3'],
+        ['label' => 'Unit diakses', 'value' => number_format($schoolCount), 'hint' => $canAccessAllUnits ? 'Semua unit tersedia' : 'Sesuai unit_id akun'],
+        ['label' => 'Transaksi invoice', 'value' => number_format($invoiceCount), 'hint' => $periodLabel],
+        ['label' => 'Total nominal', 'value' => number_format($invoiceTotal, 0, ',', '.'), 'hint' => 'FROM INVOICE saja'],
+        ['label' => 'Siswa membayar', 'value' => number_format($payingStudents), 'hint' => 'Unique CUSTID'],
     ] as $card)
-        <article class="panel {{ $card['delay'] }} p-5">
-            <p class="text-sm text-ink-soft">{{ $card['label'] }}</p>
-            <p class="font-display mt-3 text-3xl font-bold tracking-tight text-forest-deep">{{ $card['value'] }}</p>
-            <p class="mt-2 text-xs text-ink-soft">{{ $card['hint'] }}</p>
+        <article class="stat-card">
+            <p class="text-sm text-neutral-500 dark:text-neutral-400">{{ $card['label'] }}</p>
+            <p class="mt-2 text-3xl font-semibold text-neutral-900 dark:text-white">{{ $card['value'] }}</p>
+            <p class="mt-1 text-xs text-neutral-500">{{ $card['hint'] }}</p>
         </article>
     @endforeach
 </section>
 
-<section class="mt-6 grid gap-6 xl:grid-cols-[1.25fr_0.75fr]">
-    <article class="panel animate-rise-delay-1 p-6">
-        <h3 class="font-display text-lg font-bold text-forest-deep">Unit Anda</h3>
-        <p class="mt-1 text-sm text-ink-soft">Daftar unit yang bisa dipilih di halaman laporan.</p>
-
+<section class="mt-3 grid gap-3 xl:grid-cols-[1.35fr_0.75fr]">
+    <article class="panel overflow-hidden">
+        <div class="border-b soft-divider px-4 py-3">
+            <h3 class="section-title">Unit Anda</h3>
+            <p class="mt-0.5 text-sm text-neutral-500 dark:text-neutral-400">Unit yang bisa dipilih di halaman laporan.</p>
+        </div>
         @if ($schools->isEmpty())
-            <p class="mt-6 text-sm text-ink-soft">Belum ada unit yang bisa diakses. Isi kolom unit_id di cyber_key atau biarkan kosong untuk semua unit.</p>
+            <p class="px-4 py-5 text-sm text-neutral-500 dark:text-neutral-400">Belum ada unit yang bisa diakses.</p>
         @else
-            <ul class="mt-6 divide-y divide-mist">
+            <ul class="divide-y soft-divider">
                 @foreach ($schools as $school)
-                    <li class="flex items-center justify-between gap-4 py-3.5">
+                    <li class="flex items-center justify-between gap-4 px-4 py-3 hover:bg-neutral-50 dark:hover:bg-neutral-800/40">
                         <div class="min-w-0">
-                            <p class="truncate font-medium text-forest-deep">{{ $school->DESC01 }}</p>
-                            <p class="text-xs text-ink-soft">ID {{ $school->id }} · CODE01 {{ $school->CODE01 }}</p>
+                            <p class="truncate font-medium text-neutral-900 dark:text-neutral-100">{{ $school->DESC01 }}</p>
+                            <p class="text-xs text-neutral-500">ID {{ $school->id }} · CODE01 {{ $school->CODE01 }}</p>
                         </div>
-                        <a href="{{ route('laporan.index', ['unit_id' => $school->id]) }}" class="shrink-0 text-sm font-semibold text-leaf hover:text-forest">
-                            Laporan
-                        </a>
+                        <a href="{{ route('laporan.index', ['unit_id' => $school->id]) }}" class="btn-secondary shrink-0 px-3 py-1.5 text-xs">Laporan</a>
                     </li>
                 @endforeach
             </ul>
         @endif
     </article>
 
-    <article class="panel animate-rise-delay-2 p-6">
-        <h3 class="font-display text-lg font-bold text-forest-deep">Alur kerja</h3>
-        <p class="mt-1 text-sm text-ink-soft">Langkah membuat laporan periode.</p>
-        <ol class="mt-6 space-y-4 text-sm text-ink-soft">
-            <li class="flex gap-3">
-                <span class="flex h-7 w-7 shrink-0 items-center justify-center border border-forest/15 bg-fog font-display text-xs font-bold text-forest">1</span>
-                <span>Pilih tanggal mulai dan selesai.</span>
-            </li>
-            <li class="flex gap-3">
-                <span class="flex h-7 w-7 shrink-0 items-center justify-center border border-forest/15 bg-fog font-display text-xs font-bold text-forest">2</span>
-                <span>Pilih unit sekolah (otomatis jika hanya satu akses).</span>
-            </li>
-            <li class="flex gap-3">
-                <span class="flex h-7 w-7 shrink-0 items-center justify-center border border-forest/15 bg-fog font-display text-xs font-bold text-forest">3</span>
-                <span>Tampilkan laporan per kelas & siswa, lalu cetak.</span>
-            </li>
+    <article class="panel p-4 sm:p-5">
+        <h3 class="section-title">Alur kerja</h3>
+        <p class="mt-0.5 text-sm text-neutral-500 dark:text-neutral-400">Tiga langkah ke laporan periode.</p>
+        <ol class="mt-4 space-y-2 text-sm text-neutral-500 dark:text-neutral-400">
+            <li>1. Pilih tanggal mulai dan selesai.</li>
+            <li>2. Pilih unit sekolah.</li>
+            <li>3. Tampilkan laporan, lalu cetak.</li>
         </ol>
-        <a href="{{ route('laporan.index') }}" class="mt-8 flex w-full items-center justify-center bg-leaf px-4 py-3 font-semibold text-white transition hover:bg-leaf-bright">
-            Buka Halaman Laporan
-        </a>
+        <a href="{{ route('laporan.index') }}" class="btn-primary mt-5 w-full">Buka Halaman Laporan</a>
     </article>
 </section>
 @endsection

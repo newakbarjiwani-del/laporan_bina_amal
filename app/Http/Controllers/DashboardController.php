@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CyberKey;
 use App\Services\PaymentPeriodReport;
 use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -13,10 +14,19 @@ class DashboardController extends Controller
 {
     public function __construct(private PaymentPeriodReport $report) {}
 
-    public function __invoke(Request $request): View
+    public function __invoke(Request $request): View|RedirectResponse
     {
         /** @var CyberKey $user */
         $user = $request->user();
+
+        if ($user->isYayasan()) {
+            return redirect()->route('yayasan.dashboard');
+        }
+
+        if ($user->isAdmfak()) {
+            return redirect()->route('admfak.dashboard');
+        }
+
         $schools = $this->report->accessibleSchools($user);
         $code01List = $schools->pluck('CODE01')->filter()->values()->all();
 

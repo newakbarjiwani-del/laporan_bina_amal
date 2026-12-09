@@ -35,7 +35,7 @@ class GenerateLaporanRequest extends FormRequest
 
         /** @var CyberKey $user */
         $user = $this->user();
-        $accessible = $user->accessibleUnitIds();
+        $accessible = $user->reportSchoolIds();
 
         $unitRule = ['required', 'integer'];
 

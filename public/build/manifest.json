@@ -1,66 +1,50 @@
 {
-  "_fonts-D9JlqM_H.css": {
-    "file": "assets/fonts-D9JlqM_H.css",
-    "src": "_fonts-D9JlqM_H.css"
+  "_fonts-D7P87Dc7.css": {
+    "file": "assets/fonts-D7P87Dc7.css",
+    "src": "_fonts-D7P87Dc7.css"
   },
-  "_ibm-plex-sans-400-normal-CDDApCn2.woff2": {
-    "file": "assets/ibm-plex-sans-400-normal-CDDApCn2.woff2",
-    "src": "_ibm-plex-sans-400-normal-CDDApCn2.woff2"
+  "_geist-400-normal-B40WzpMT.woff2": {
+    "file": "assets/geist-400-normal-B40WzpMT.woff2",
+    "src": "_geist-400-normal-B40WzpMT.woff2"
   },
-  "_ibm-plex-sans-400-normal-CYLoc0-x.woff": {
-    "file": "assets/ibm-plex-sans-400-normal-CYLoc0-x.woff",
-    "src": "_ibm-plex-sans-400-normal-CYLoc0-x.woff"
+  "_geist-400-normal-akEymXtG.woff": {
+    "file": "assets/geist-400-normal-akEymXtG.woff",
+    "src": "_geist-400-normal-akEymXtG.woff"
   },
-  "_ibm-plex-sans-500-normal-6ng42L7E.woff2": {
-    "file": "assets/ibm-plex-sans-500-normal-6ng42L7E.woff2",
-    "src": "_ibm-plex-sans-500-normal-6ng42L7E.woff2"
+  "_geist-500-normal-BDXIbFrL.woff": {
+    "file": "assets/geist-500-normal-BDXIbFrL.woff",
+    "src": "_geist-500-normal-BDXIbFrL.woff"
   },
-  "_ibm-plex-sans-500-normal-BgVn5rGT.woff": {
-    "file": "assets/ibm-plex-sans-500-normal-BgVn5rGT.woff",
-    "src": "_ibm-plex-sans-500-normal-BgVn5rGT.woff"
+  "_geist-500-normal-CTWBw9NS.woff2": {
+    "file": "assets/geist-500-normal-CTWBw9NS.woff2",
+    "src": "_geist-500-normal-CTWBw9NS.woff2"
   },
-  "_ibm-plex-sans-600-normal-Cu4Hd6ag.woff": {
-    "file": "assets/ibm-plex-sans-600-normal-Cu4Hd6ag.woff",
-    "src": "_ibm-plex-sans-600-normal-Cu4Hd6ag.woff"
+  "_geist-600-normal-CSETrqM2.woff2": {
+    "file": "assets/geist-600-normal-CSETrqM2.woff2",
+    "src": "_geist-600-normal-CSETrqM2.woff2"
   },
-  "_ibm-plex-sans-600-normal-CuJfVYMP.woff2": {
-    "file": "assets/ibm-plex-sans-600-normal-CuJfVYMP.woff2",
-    "src": "_ibm-plex-sans-600-normal-CuJfVYMP.woff2"
+  "_geist-600-normal-DsPlZH-9.woff": {
+    "file": "assets/geist-600-normal-DsPlZH-9.woff",
+    "src": "_geist-600-normal-DsPlZH-9.woff"
   },
-  "_ibm-plex-sans-700-normal-Bth3BMcD.woff": {
-    "file": "assets/ibm-plex-sans-700-normal-Bth3BMcD.woff",
-    "src": "_ibm-plex-sans-700-normal-Bth3BMcD.woff"
+  "_geist-700-normal-Bod5GerT.woff": {
+    "file": "assets/geist-700-normal-Bod5GerT.woff",
+    "src": "_geist-700-normal-Bod5GerT.woff"
   },
-  "_ibm-plex-sans-700-normal-Bxkt5Cjx.woff2": {
-    "file": "assets/ibm-plex-sans-700-normal-Bxkt5Cjx.woff2",
-    "src": "_ibm-plex-sans-700-normal-Bxkt5Cjx.woff2"
+  "_geist-700-normal-CFi8mLqe.woff2": {
+    "file": "assets/geist-700-normal-CFi8mLqe.woff2",
+    "src": "_geist-700-normal-CFi8mLqe.woff2"
   },
-  "_space-grotesk-500-normal-CNSSEhBt.woff": {
-    "file": "assets/space-grotesk-500-normal-CNSSEhBt.woff",
-    "src": "_space-grotesk-500-normal-CNSSEhBt.woff"
+  "_geist-800-normal-BiOIUYzx.woff2": {
+    "file": "assets/geist-800-normal-BiOIUYzx.woff2",
+    "src": "_geist-800-normal-BiOIUYzx.woff2"
   },
-  "_space-grotesk-500-normal-lFbtlQH6.woff2": {
-    "file": "assets/space-grotesk-500-normal-lFbtlQH6.woff2",
-    "src": "_space-grotesk-500-normal-lFbtlQH6.woff2"
-  },
-  "_space-grotesk-600-normal-BflQw4A9.woff": {
-    "file": "assets/space-grotesk-600-normal-BflQw4A9.woff",
-    "src": "_space-grotesk-600-normal-BflQw4A9.woff"
-  },
-  "_space-grotesk-600-normal-DjKNqYRj.woff2": {
-    "file": "assets/space-grotesk-600-normal-DjKNqYRj.woff2",
-    "src": "_space-grotesk-600-normal-DjKNqYRj.woff2"
-  },
-  "_space-grotesk-700-normal-CwsQ-cCU.woff": {
-    "file": "assets/space-grotesk-700-normal-CwsQ-cCU.woff",
-    "src": "_space-grotesk-700-normal-CwsQ-cCU.woff"
-  },
-  "_space-grotesk-700-normal-RjhwGPKo.woff2": {
-    "file": "assets/space-grotesk-700-normal-RjhwGPKo.woff2",
-    "src": "_space-grotesk-700-normal-RjhwGPKo.woff2"
+  "_geist-800-normal-GCBa5Xwv.woff": {
+    "file": "assets/geist-800-normal-GCBa5Xwv.woff",
+    "src": "_geist-800-normal-GCBa5Xwv.woff"
   },
   "resources/css/app.css": {
-    "file": "assets/app-CTvTKEcW.css",
+    "file": "assets/app-DVio5Eze.css",
     "name": "app",
     "names": [
       "app.css"
@@ -69,9 +53,12 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-BvRk9kiK.js",
+    "file": "assets/app-D91nB8fl.js",
     "name": "app",
     "src": "resources/js/app.js",
-    "isEntry": true
+    "isEntry": true,
+    "css": [
+      "assets/app-stDfeQAy.css"
+    ]
   }
 }

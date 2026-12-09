@@ -8,7 +8,6 @@ use App\Models\CyberKey;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 
 class LoginController extends Controller
@@ -34,9 +33,8 @@ class LoginController extends Controller
 
         if ($user->requiresPassword()) {
             $password = $credentials['password'] ?? '';
-            $storedPassword = $user->getAttributes()['password'] ?? null;
 
-            if ($password === '' || ! $this->passwordMatches($password, $storedPassword)) {
+            if ($password === '' || ! $user->passwordMatches($password)) {
                 return back()
                     ->withInput($request->only('username'))
                     ->withErrors(['password' => 'Password salah.']);
@@ -45,8 +43,9 @@ class LoginController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+        $request->session()->forget('url.intended');
 
-        return redirect()->intended(route('dashboard'));
+        return redirect()->route($user->homeRoute());
     }
 
     public function destroy(Request $request): RedirectResponse
@@ -57,20 +56,5 @@ class LoginController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('login');
-    }
-
-    private function passwordMatches(string $plain, ?string $stored): bool
-    {
-        if (! filled($stored)) {
-            return false;
-        }
-
-        if (Hash::isHashed($stored)) {
-            return Hash::check($plain, $stored);
-        }
-
-        // Legacy values (MD5 / plaintext) stored before bcrypt was used.
-        return hash_equals($stored, md5($plain))
-            || hash_equals($stored, $plain);
     }
 }

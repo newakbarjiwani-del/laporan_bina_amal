@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Laporan\GenerateLaporanRequest;
 use App\Models\CyberKey;
 use App\Services\PaymentPeriodReport;
+use App\Support\Portal;
 use Carbon\Carbon;
 use Illuminate\View\View;
 
@@ -41,7 +42,9 @@ class LaporanController extends Controller
             $selectedUnitId = (int) $validated['unit_id'];
         }
 
-        return view('laporan.index', [
+        $isPortal = filled(view()->shared('portal'));
+
+        return view($isPortal ? 'yayasan.laporan.index' : 'laporan.index', [
             'schools' => $schools,
             'selectedUnitId' => $selectedUnitId,
             'startDate' => $request->input('start_date'),
@@ -50,6 +53,7 @@ class LaporanController extends Controller
             'showUnitSelect' => $schools->count() !== 1,
             'schoolCount' => null,
             'userCount' => null,
+            'formAction' => $isPortal ? Portal::route('laporan.index') : route('laporan.index'),
         ]);
     }
 }

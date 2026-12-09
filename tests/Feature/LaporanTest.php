@@ -210,3 +210,89 @@ test('sidebar shows beranda and laporan instead of placeholder pages', function 
         ->assertDontSee('Technical')
         ->assertDontSee('SEO Dashboard');
 });
+
+test('yayasan portal can open laporan and see all units', function () {
+    $user = CyberKey::query()->create([
+        'urut' => 90,
+        'users' => 'yayasan',
+        'kunci' => 'kltg',
+        'fid' => '',
+        'ket' => 'YAYASAN',
+        'kel' => 'admyys',
+        'password' => null,
+        'unit_id' => null,
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('yayasan.laporan.index'))
+        ->assertOk()
+        ->assertSee('Periode Pembayaran')
+        ->assertSee('SDIT BINA AMAL 04')
+        ->assertSee('TKIT BINA AMAL 03');
+});
+
+test('admfak with fid only sees matching school by CODE01', function () {
+    $user = CyberKey::query()->create([
+        'urut' => 91,
+        'users' => 'admsdit04',
+        'kunci' => 'kltg',
+        'fid' => '24',
+        'ket' => 'Admin SDIT 04',
+        'kel' => 'admfak',
+        'password' => null,
+        'unit_id' => '24',
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('admfak.laporan.index'))
+        ->assertOk()
+        ->assertSee('SDIT BINA AMAL 04')
+        ->assertDontSee('TKIT BINA AMAL 03');
+
+    $this->actingAs($user)
+        ->get(route('admfak.laporan.index', [
+            'start_date' => '2026-10-01',
+            'end_date' => '2026-10-15',
+            'unit_id' => 13,
+        ]))
+        ->assertOk()
+        ->assertSee('ABID DANIAL MANENDRA')
+        ->assertDontSee('ANAK TKIT');
+
+    $this->actingAs($user)
+        ->get(route('admfak.laporan.index', [
+            'start_date' => '2026-10-01',
+            'end_date' => '2026-10-15',
+            'unit_id' => 11,
+        ]))
+        ->assertSessionHasErrors('unit_id');
+});
+
+test('admfak fid prefers CODE01 and does not also match school id', function () {
+    // Fixture already has id=13 CODE01=24 (SDIT). Add CODE01=13 (KBIT) with another id.
+    MstSekolah::query()->create([
+        'id' => 99,
+        'CODE01' => '13',
+        'DESC01' => 'KBIT BINA AMAL',
+    ]);
+
+    $user = CyberKey::query()->create([
+        'urut' => ((int) CyberKey::query()->max('urut')) + 1,
+        'users' => 'kbit',
+        'kunci' => 'kltg',
+        'fid' => '13',
+        'ket' => 'kbit',
+        'kel' => 'admfak',
+        'password' => null,
+        'unit_id' => '13',
+    ]);
+
+    expect($user->schoolAccessCodes())->toBe(['13'])
+        ->and($user->reportSchoolIds())->toBe([99]);
+
+    $this->actingAs($user)
+        ->get(route('admfak.cashless.setting-batasan.index'))
+        ->assertOk()
+        ->assertSee('KBIT BINA AMAL')
+        ->assertDontSee('SDIT BINA AMAL 04');
+});
