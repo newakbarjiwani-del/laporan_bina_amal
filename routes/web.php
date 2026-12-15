@@ -10,7 +10,9 @@ use App\Http\Controllers\Kantin\TapBelanjaController;
 use App\Http\Controllers\Kantin\TransaksiController as KantinTransaksiController;
 use App\Http\Controllers\Kasir\DashboardController as KasirDashboardController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\SiswaSuggestController;
 use App\Http\Controllers\Yayasan\BlokirKartuController;
+use App\Http\Controllers\Yayasan\BuatTagihanExcelController;
 use App\Http\Controllers\Yayasan\CashlessPencairanController;
 use App\Http\Controllers\Yayasan\CashlessRekapController;
 use App\Http\Controllers\Yayasan\CashlessTransaksiController;
@@ -57,6 +59,9 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
+    Route::get('/siswa/suggest', SiswaSuggestController::class)
+        ->middleware('throttle:60,1')
+        ->name('siswa.suggest');
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
     Route::middleware('yayasan')->prefix('yayasan')->name('yayasan.')->group(function () {
@@ -206,6 +211,15 @@ Route::middleware('auth')->group(function () {
         });
 
         Route::get('/keuangan/tagihan-siswa', [TagihanSiswaController::class, 'index'])->name('tagihan-siswa.index');
+        Route::prefix('keuangan/buat-tagihan-excel')->name('buat-tagihan-excel.')->group(function () {
+            Route::get('/', [BuatTagihanExcelController::class, 'index'])->name('index');
+            Route::get('/template', [BuatTagihanExcelController::class, 'template'])->name('template');
+            Route::post('/upload', [BuatTagihanExcelController::class, 'upload'])->name('upload');
+            Route::get('/preview', [BuatTagihanExcelController::class, 'preview'])->name('preview');
+            Route::post('/confirm', [BuatTagihanExcelController::class, 'confirm'])->name('confirm');
+            Route::get('/result', [BuatTagihanExcelController::class, 'result'])->name('result');
+            Route::post('/cancel', [BuatTagihanExcelController::class, 'cancel'])->name('cancel');
+        });
         Route::get('/keuangan/manual-pembayaran', [ManualPembayaranController::class, 'index'])->name('manual-pembayaran.index');
         Route::post('/keuangan/manual-pembayaran', [ManualPembayaranController::class, 'store'])->name('manual-pembayaran.store');
         Route::get('/keuangan/cek-tagihan-pembayaran', [CekTagihanPembayaranController::class, 'index'])->name('cek-tagihan-pembayaran.index');

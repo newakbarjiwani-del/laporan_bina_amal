@@ -26,19 +26,35 @@
                 <div class="min-w-[8rem] flex-1">
                     <label for="unit" class="form-label">Unit</label>
                     <x-yayasan.select id="unit" name="unit">
-                        <option value="">Semua / YAYASAN</option>
+                        @if ($canSelectAllUnits)
+                            <option value="">Semua / YAYASAN</option>
+                        @endif
                         @foreach ($units as $item)
-                            <option value="{{ $item }}" @selected($filters['unit'] === $item)>{{ $item }}</option>
+                            <option value="{{ $item['value'] }}" @selected($filters['unit'] === $item['value'])>{{ $item['label'] }}</option>
                         @endforeach
                     </x-yayasan.select>
                 </div>
                 <div class="min-w-[7rem] flex-1">
                     <label for="id_keu" class="form-label">IDKEU</label>
-                    <input id="id_keu" type="text" name="id_keu" value="{{ $filters['id_keu'] }}" placeholder="NOCUST" class="form-input">
+                    <x-siswa-suggest-input
+                        id="id_keu"
+                        name="id_keu"
+                        :value="$filters['id_keu']"
+                        field="id_keu"
+                        placeholder="NOCUST"
+                        unit-selector="#unit"
+                    />
                 </div>
                 <div class="min-w-[8rem] flex-[1.2]">
                     <label for="nama" class="form-label">Nama</label>
-                    <input id="nama" type="text" name="nama" value="{{ $filters['nama'] }}" placeholder="Nama siswa" class="form-input">
+                    <x-siswa-suggest-input
+                        id="nama"
+                        name="nama"
+                        :value="$filters['nama']"
+                        field="nama"
+                        placeholder="Nama siswa"
+                        unit-selector="#unit"
+                    />
                 </div>
                 <div class="min-w-[10rem] flex-[1.3]">
                     <label for="kelas" class="form-label">Kelas</label>

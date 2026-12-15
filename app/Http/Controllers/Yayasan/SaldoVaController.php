@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Yayasan;
 
 use App\Http\Controllers\Controller;
+use App\Models\CyberKey;
 use App\Models\Scctcust;
 use App\Models\Sccttran;
 use App\Models\SccttranCashless;
@@ -36,18 +37,34 @@ class SaldoVaController extends Controller
         $tahunAngkatan = trim((string) $request->query('tahun_angkatan', ''));
         $custid = (int) $request->query('custid', 0);
 
+        /** @var CyberKey $user */
+        $user = auth()->user();
+        $codes = $user->schoolAccessCodes();
+
+        if ($codes !== null && ($unit === '' || ! in_array($unit, $codes, true))) {
+            $unit = count($codes) === 1 ? (string) $codes[0] : '';
+        }
+
         $tranTable = $mode === 'saku' ? 'sccttran_cashless' : 'sccttran';
 
-        $saldoSub = DB::table($tranTable)
-            ->select('CUSTID', DB::raw('SUM(KREDIT - DEBET) as SALDO'))
-            ->groupBy('CUSTID');
-
         $query = Scctcust::query()
-            ->from('scctcust')
-            ->leftJoinSub($saldoSub, 'saldo', 'saldo.CUSTID', '=', 'scctcust.CUSTID')
-            ->select('scctcust.*', DB::raw('COALESCE(saldo.SALDO, 0) as SALDO'))
+            ->select([
+                'scctcust.CUSTID',
+                'scctcust.NOCUST',
+                'scctcust.NMCUST',
+                'scctcust.CODE01',
+                'scctcust.DESC01',
+                'scctcust.DESC02',
+                'scctcust.DESC03',
+                'scctcust.CODE04',
+                'scctcust.DESC04',
+            ])
             ->where('scctcust.STCUST', '1')
             ->orderBy('scctcust.NMCUST');
+
+        if ($codes !== null) {
+            $query->whereIn('scctcust.CODE01', $codes);
+        }
 
         if ($unit !== '') {
             $query->where('scctcust.CODE01', $unit);
@@ -55,19 +72,26 @@ class SaldoVaController extends Controller
 
         if ($idKeu !== '') {
             $query->where(function (Builder $builder) use ($idKeu): void {
-                $builder
-                    ->where('scctcust.NOCUST', 'like', '%'.$idKeu.'%')
-                    ->orWhere('scctcust.CUSTID', $idKeu);
+                $builder->where('scctcust.NOCUST', 'like', $idKeu.'%');
+
+                if (ctype_digit($idKeu)) {
+                    $builder->orWhere('scctcust.CUSTID', $idKeu);
+                }
             });
         }
 
         if ($nama !== '') {
-            $query->where('scctcust.NMCUST', 'like', '%'.$nama.'%');
+            $query->where('scctcust.NMCUST', 'like', $nama.'%');
         }
 
         if ($kelas !== '' && str_contains($kelas, '||')) {
             [$unitCode, $unitKelas] = explode('||', $kelas, 2);
-            $query->where('scctcust.CODE01', $unitCode)->where('scctcust.DESC02', $unitKelas);
+
+            if ($codes === null || in_array($unitCode, $codes, true)) {
+                $query->where('scctcust.CODE01', $unitCode)->where('scctcust.DESC02', $unitKelas);
+            } else {
+                $query->whereRaw('1 = 0');
+            }
         }
 
         if ($tahunAngkatan !== '') {
@@ -76,20 +100,51 @@ class SaldoVaController extends Controller
 
         $students = $query->paginate(25)->withQueryString();
 
+        $custIds = $students->getCollection()
+            ->pluck('CUSTID')
+            ->map(fn ($id): int => (int) $id)
+            ->filter(fn (int $id): bool => $id > 0)
+            ->values();
+
+        if ($custid > 0) {
+            $custIds->push($custid);
+        }
+
+        $saldos = collect();
+
+        if ($custIds->isNotEmpty()) {
+            $saldos = DB::table($tranTable)
+                ->select('CUSTID', DB::raw('COALESCE(SUM(KREDIT - DEBET), 0) as SALDO'))
+                ->whereIn('CUSTID', $custIds->unique()->all())
+                ->groupBy('CUSTID')
+                ->pluck('SALDO', 'CUSTID');
+        }
+
+        $students->getCollection()->transform(function (Scctcust $siswa) use ($saldos): Scctcust {
+            $siswa->setAttribute('SALDO', (int) ($saldos[$siswa->CUSTID] ?? $saldos[(int) $siswa->CUSTID] ?? 0));
+
+            return $siswa;
+        });
+
         $selectedSaldo = 0;
         $transactions = collect();
 
         if ($custid > 0) {
-            $selected = Scctcust::query()
-                ->from('scctcust')
-                ->leftJoinSub($saldoSub, 'saldo', 'saldo.CUSTID', '=', 'scctcust.CUSTID')
-                ->select('scctcust.*', DB::raw('COALESCE(saldo.SALDO, 0) as SALDO'))
-                ->where('scctcust.CUSTID', $custid)
-                ->where('scctcust.STCUST', '1')
-                ->first();
+            $selected = $students->getCollection()->first(
+                fn (Scctcust $siswa): bool => (int) $siswa->CUSTID === $custid,
+            );
+
+            if ($selected === null) {
+                $selected = Scctcust::query()
+                    ->select(['CUSTID', 'NOCUST', 'NMCUST', 'CODE01'])
+                    ->where('CUSTID', $custid)
+                    ->where('STCUST', '1')
+                    ->when($codes !== null, fn (Builder $builder) => $builder->whereIn('CODE01', $codes))
+                    ->first();
+            }
 
             if ($selected !== null) {
-                $selectedSaldo = (int) $selected->SALDO;
+                $selectedSaldo = (int) ($saldos[$custid] ?? $saldos[(string) $custid] ?? 0);
 
                 if ($mode === 'saku') {
                     $transactions = SccttranCashless::query()
@@ -112,6 +167,18 @@ class SaldoVaController extends Controller
         }
 
         $isSaku = $mode === 'saku';
+        $units = YayasanLookups::unitOptionsForCodes($codes);
+        $kelasOptions = YayasanLookups::kelasOptions();
+
+        if ($codes !== null) {
+            $kelasOptions = $kelasOptions
+                ->filter(function (array $option) use ($codes): bool {
+                    $unitCode = explode('||', $option['value'], 2)[0] ?? '';
+
+                    return in_array($unitCode, $codes, true);
+                })
+                ->values();
+        }
 
         return view('yayasan.saldo-va.index', [
             'mode' => $mode,
@@ -120,8 +187,9 @@ class SaldoVaController extends Controller
             'transactions' => $transactions,
             'selectedCustid' => $custid,
             'selectedSaldo' => $selectedSaldo,
-            'units' => YayasanLookups::units(),
-            'kelasOptions' => YayasanLookups::kelasOptions(),
+            'units' => $units,
+            'canSelectAllUnits' => $codes === null,
+            'kelasOptions' => $kelasOptions,
             'tahunAngkatans' => YayasanLookups::angkatans(),
             'pageTitle' => $isSaku ? 'Saldo VA Saku' : 'Saldo VA SPP DLL',
             'pageKicker' => $isSaku ? 'Keuangan / Saldo VA Saku' : 'Keuangan / Saldo VA SPP DLL',

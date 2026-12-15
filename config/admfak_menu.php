@@ -72,6 +72,12 @@ return [
                 'active' => 'admfak.tagihan-siswa.*',
             ],
             [
+                'label' => 'Buat Tagihan Excel',
+                'route' => 'admfak.buat-tagihan-excel.index',
+                'enabled' => true,
+                'active' => 'admfak.buat-tagihan-excel.*',
+            ],
+            [
                 'label' => 'Manual Pembayaran',
                 'route' => 'admfak.manual-pembayaran.index',
                 'enabled' => true,

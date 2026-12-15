@@ -5,7 +5,6 @@ namespace App\Http\Requests\Yayasan;
 use App\Models\CyberKey;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Validator;
 
 class StoreManualPembayaranRequest extends FormRequest
 {
@@ -39,8 +38,7 @@ class StoreManualPembayaranRequest extends FormRequest
             'CODE01' => $codeRules,
             'id_keu' => ['required', 'string', 'max:30'],
             'custid' => ['required', 'integer', 'min:1'],
-            'bayar' => ['required', 'array'],
-            'bayar.*' => ['nullable', 'integer', 'min:0'],
+            'jumlah' => ['required', 'integer', 'min:1'],
         ];
     }
 
@@ -55,24 +53,8 @@ class StoreManualPembayaranRequest extends FormRequest
             'CODE01.in' => 'Sekolah di luar akses unit Anda.',
             'id_keu.required' => 'IDKEU wajib diisi.',
             'custid.required' => 'Siswa belum dipilih. Cari siswa terlebih dahulu.',
-            'bayar.required' => 'Isi nominal bayar pada tagihan yang dipilih.',
+            'jumlah.required' => 'Nominal pembayaran wajib diisi.',
+            'jumlah.min' => 'Nominal pembayaran minimal 1.',
         ];
-    }
-
-    public function withValidator(Validator $validator): void
-    {
-        $validator->after(function (Validator $validator): void {
-            if ($validator->errors()->isNotEmpty()) {
-                return;
-            }
-
-            $payments = collect($this->input('bayar', []))
-                ->map(fn ($amount): int => (int) $amount)
-                ->filter(fn (int $amount): bool => $amount > 0);
-
-            if ($payments->isEmpty()) {
-                $validator->errors()->add('bayar', 'Isi minimal satu nominal bayar lebih dari 0.');
-            }
-        });
     }
 }

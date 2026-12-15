@@ -85,7 +85,32 @@
                 <label for="nama" class="form-label">Cari nama / NIS</label>
                 <div class="search-shell">
                     <svg class="h-4 w-4 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/><path d="M11 11l3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-                    <input id="nama" type="search" name="nama" value="{{ $filters['nama'] }}" placeholder="Nama atau NIS" class="w-full bg-transparent text-[#0f172a] outline-none placeholder:text-[#94a3b8] dark:text-slate-200">
+                    <div
+                        class="relative min-w-0 flex-1"
+                        data-siswa-suggest
+                        data-siswa-suggest-url="{{ route('siswa.suggest') }}"
+                        data-siswa-suggest-field="all"
+                    >
+                        <input
+                            id="nama"
+                            type="search"
+                            name="nama"
+                            value="{{ $filters['nama'] }}"
+                            placeholder="Nama atau NIS"
+                            autocomplete="off"
+                            class="w-full bg-transparent text-[#0f172a] outline-none placeholder:text-[#94a3b8] dark:text-slate-200"
+                            data-siswa-suggest-input
+                            role="combobox"
+                            aria-autocomplete="list"
+                            aria-expanded="false"
+                        >
+                        <ul
+                            class="siswa-suggest-list hidden"
+                            data-siswa-suggest-list
+                            role="listbox"
+                            hidden
+                        ></ul>
+                    </div>
                 </div>
             </div>
 

@@ -11,7 +11,6 @@
     $dashboardRoute = \App\Support\Portal::dashboardRoute();
     $brandLabel = \App\Support\Portal::brandLabel();
     $roleLabel = \App\Support\Portal::roleLabel();
-    $folderColors = ['#93c5fd', '#86efac', '#c4b5fd', '#fdba74', '#7dd3fc', '#f9a8d4'];
     $topbarCounts = \App\Support\YayasanLookups::topbarCounts();
     $topbarSchoolCount = $topbarCounts['schools'];
     $topbarKelasCount = $topbarCounts['kelas'];
@@ -21,7 +20,9 @@
 
 @section('content')
 <div class="min-h-screen">
-    <aside class="sidebar-shell sidebar-rail border-b print:hidden lg:border-b-0">
+    <button type="button" class="sidebar-backdrop print:hidden" data-sidebar-backdrop aria-hidden="true" tabindex="-1"></button>
+
+    <aside id="app-sidebar" class="sidebar-shell sidebar-rail print:hidden" data-sidebar aria-label="Navigasi {{ $brandLabel }}">
         <div class="sidebar-waves" aria-hidden="true">
             <svg class="sidebar-waves__svg" viewBox="0 0 400 320" preserveAspectRatio="none">
                 <path d="M-30 190 C50 120 110 250 180 175 C255 95 300 240 390 155 C430 120 455 110 480 95 L480 340 L-30 340 Z" fill="rgba(37,99,235,0.35)"/>
@@ -31,45 +32,54 @@
         </div>
 
         <div class="border-b soft-divider px-4 py-4">
-            <div class="flex items-center gap-3">
-                <div class="sidebar-logo-box flex h-10 w-10 shrink-0 items-center justify-center p-1">
-                    <img src="{{ asset('logo.png') }}" alt="Logo Bina Amal" class="h-full w-full object-contain" width="40" height="40">
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex min-w-0 items-center gap-3">
+                    <div class="sidebar-logo-box flex h-10 w-10 shrink-0 items-center justify-center p-1">
+                        <img src="{{ asset('logo.png') }}" alt="Logo Bina Amal" class="h-full w-full object-contain" width="40" height="40">
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-[10px] font-semibold tracking-[0.16em] text-slate-400 uppercase">{{ $brandLabel }}</p>
+                        <h1 class="truncate text-[0.95rem] font-bold text-white">Bina Amal</h1>
+                    </div>
                 </div>
-                <div class="min-w-0">
-                    <p class="text-[10px] font-semibold tracking-[0.16em] text-sky-200/80 uppercase">{{ $brandLabel }}</p>
-                    <h1 class="truncate text-[0.95rem] font-bold text-white">Bina Amal</h1>
-                </div>
+                <button type="button" class="topbar-menu-btn border-white/15 bg-white/5 text-white hover:bg-white/10 dark:border-white/15 dark:bg-white/5 dark:text-white dark:hover:bg-white/10" data-sidebar-close aria-label="Tutup menu">
+                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                </button>
             </div>
         </div>
 
         <nav class="flex-1 overflow-y-auto px-3 py-4" aria-label="Menu {{ $brandLabel }}" data-side-nav>
-            <p class="mb-2 px-2 text-[11px] font-semibold tracking-[0.14em] text-sky-200/70 uppercase">Menu</p>
+            <p class="side-nav-label">Navigasi</p>
 
             <a
                 href="{{ route($dashboardRoute) }}"
                 @class([
-                    'side-link mb-1',
+                    'side-link side-link--top mb-1',
                     'side-link-active' => request()->routeIs($dashboardRoute) && ! request()->filled('nav'),
                 ])
             >
-                <span class="flex items-center gap-2">
-                    <span class="side-folder" style="color:#86efac" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>
-                    </span>
-                    Dashboard
+                <span class="flex min-w-0 items-center gap-2.5">
+                    <x-sidebar-icon name="dashboard" />
+                    <span class="truncate">Dashboard</span>
                 </span>
             </a>
 
-            @foreach ($menuGroups as $groupIndex => $group)
+            @foreach ($menuGroups as $group)
                 @php
                     $groupActive = collect($group['items'])->contains(function (array $item): bool {
                         return ($item['enabled'] ?? false)
                             && filled($item['active'] ?? null)
                             && request()->routeIs($item['active']);
                     });
-                    $folderColor = $folderColors[$groupIndex % count($folderColors)];
-                    $enabledCount = collect($group['items'])->where('enabled', true)->count();
-                    $totalCount = count($group['items']);
+                    $pendingCount = collect($group['items'])->reject(fn (array $item): bool => (bool) ($item['enabled'] ?? false))->count();
+                    $groupIcon = match ($group['key'] ?? '') {
+                        'laporan' => 'laporan',
+                        'master' => 'master',
+                        'keuangan' => 'keuangan',
+                        'cashless' => 'cashless',
+                        'kantin' => 'kantin',
+                        default => 'default',
+                    };
                 @endphp
                 <div
                     class="side-group mb-1 {{ $groupActive ? 'is-open has-active' : '' }}"
@@ -85,37 +95,33 @@
                         data-side-toggle
                         aria-expanded="{{ $groupActive ? 'true' : 'false' }}"
                     >
-                        <span class="flex min-w-0 items-center gap-2">
-                            <span class="side-folder" style="color: {{ $folderColor }}" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>
-                            </span>
+                        <span class="flex min-w-0 items-center gap-2.5">
+                            <x-sidebar-icon :name="$groupIcon" />
                             <span class="truncate">{{ $group['label'] }}</span>
                         </span>
                         <span class="flex shrink-0 items-center gap-1.5">
-                            <span class="text-[10px] font-medium text-sky-200/60">{{ $enabledCount }}/{{ $totalCount }}</span>
-                            <svg class="chevron h-3.5 w-3.5 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5"/></svg>
+                            @if ($pendingCount > 0)
+                                <span class="side-pending" title="{{ $pendingCount }} menu belum aktif">{{ $pendingCount }}</span>
+                            @endif
+                            <svg class="chevron h-3.5 w-3.5 shrink-0 opacity-70" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5"/></svg>
                         </span>
                     </button>
                     <div class="side-submenu">
-                        <ul class="side-submenu-inner space-y-0.5 pb-1 pl-2">
+                        <ul class="side-submenu-inner">
                             @foreach ($group['items'] as $item)
                                 <li>
                                     @if (($item['enabled'] ?? false) && filled($item['route'] ?? null))
                                         @php
                                             $isActive = filled($item['active'] ?? null) && request()->routeIs($item['active']);
                                         @endphp
-                                        <a href="{{ route($item['route']) }}" @class(['side-link pl-7', 'side-link-active' => $isActive])>
-                                            <span class="flex items-center gap-2">
-                                                <svg class="h-3.5 w-3.5 shrink-0 opacity-70" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>
-                                                {{ $item['label'] }}
-                                            </span>
+                                        <a href="{{ route($item['route']) }}" @class(['side-link side-link--child', 'side-link-active' => $isActive])>
+                                            <span class="side-link__dot" aria-hidden="true"></span>
+                                            <span class="truncate">{{ $item['label'] }}</span>
                                         </a>
                                     @else
-                                        <span class="side-link cursor-default pl-7 opacity-55">
-                                            <span class="flex items-center gap-2">
-                                                <svg class="h-3.5 w-3.5 shrink-0 opacity-50" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>
-                                                {{ $item['label'] }}
-                                            </span>
+                                        <span class="side-link side-link--child cursor-default opacity-55">
+                                            <span class="side-link__dot" aria-hidden="true"></span>
+                                            <span class="truncate">{{ $item['label'] }}</span>
                                             <span class="badge-soon">Segera</span>
                                         </span>
                                     @endif
@@ -132,7 +138,7 @@
                 <div class="avatar-online">{{ $initials }}</div>
                 <div class="min-w-0">
                     <p class="truncate text-sm font-semibold text-white">{{ $user->displayName() }}</p>
-                    <p class="text-[11px] text-sky-100/70">{{ $user->users }} · {{ $user->kel }}</p>
+                    <p class="text-[11px] text-slate-400">{{ $user->users }} · {{ $user->kel }}</p>
                 </div>
             </div>
             <form method="POST" action="{{ route('logout') }}">
@@ -146,34 +152,41 @@
     </aside>
 
     <div class="sidebar-offset flex min-h-screen min-w-0 flex-col">
-        <header class="topbar-shell sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3 sm:px-6">
-            <div class="min-w-0">
-                <p class="text-xs font-medium text-[#78716c] dark:text-[#a8a29e]">{{ $topbarDate }}</p>
-                <div class="mt-0.5 flex min-w-0 items-center gap-2">
-                    <div class="avatar-online shrink-0">{{ $initials }}</div>
+        <header class="topbar-shell sticky top-0 z-10 border-b px-4 py-3 sm:px-6">
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex min-w-0 items-center gap-2.5">
+                    <button type="button" class="topbar-menu-btn" data-sidebar-open aria-controls="app-sidebar" aria-expanded="false" aria-label="Buka menu">
+                        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                    </button>
                     <div class="min-w-0">
-                        <p class="truncate text-sm font-semibold text-[#1c1917] dark:text-[#f5f4f1]">{{ $displayName }}</p>
-                        <p class="truncate text-xs text-[#57534e] dark:text-[#a8a29e]">{{ $user->users }} · {{ $roleLabel }}</p>
+                        <p class="truncate text-xs font-medium text-[#78716c] dark:text-[#a8a29e]">{{ $topbarDate }}</p>
+                        <div class="mt-0.5 flex min-w-0 items-center gap-2">
+                            <div class="avatar-online hidden h-8 w-8 shrink-0 sm:flex">{{ $initials }}</div>
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-semibold text-[#1c1917] dark:text-[#f5f4f1]">{{ $displayName }}</p>
+                                <p class="truncate text-xs text-[#57534e] dark:text-[#a8a29e]">{{ $user->users }} · {{ $roleLabel }}</p>
+                            </div>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <div class="flex flex-wrap items-center gap-2">
-                <div class="topbar-chip">
-                    <span class="topbar-chip__label">Sekolah</span>
-                    <span class="topbar-chip__value">{{ number_format($topbarSchoolCount) }}</span>
+                <div class="flex shrink-0 items-center gap-2">
+                    <div class="topbar-chip hidden md:inline-flex">
+                        <span class="topbar-chip__label">Sekolah</span>
+                        <span class="topbar-chip__value">{{ number_format($topbarSchoolCount) }}</span>
+                    </div>
+                    <div class="topbar-chip hidden md:inline-flex">
+                        <span class="topbar-chip__label">Kelas</span>
+                        <span class="topbar-chip__value">{{ number_format($topbarKelasCount) }}</span>
+                    </div>
+                    <div class="topbar-chip hidden lg:inline-flex">
+                        <span class="topbar-chip__label">Akun unit</span>
+                        <span class="topbar-chip__value">{{ number_format($topbarAkunCount) }}</span>
+                    </div>
+                    <button type="button" data-theme-toggle class="btn-secondary px-3 py-2" aria-label="Ubah mode">
+                        <span data-theme-label class="text-xs font-medium">Terang</span>
+                    </button>
                 </div>
-                <div class="topbar-chip">
-                    <span class="topbar-chip__label">Kelas</span>
-                    <span class="topbar-chip__value">{{ number_format($topbarKelasCount) }}</span>
-                </div>
-                <div class="topbar-chip hidden sm:flex">
-                    <span class="topbar-chip__label">Akun unit</span>
-                    <span class="topbar-chip__value">{{ number_format($topbarAkunCount) }}</span>
-                </div>
-                <button type="button" data-theme-toggle class="btn-secondary px-3 py-2" aria-label="Ubah mode">
-                    <span data-theme-label class="text-xs font-medium">Terang</span>
-                </button>
             </div>
         </header>
 

@@ -9,7 +9,7 @@
     <div class="page-hero-row">
         <h2 class="page-title">Loket Input Pembayaran</h2>
     </div>
-    <p class="page-subtitle">Cari siswa per sekolah, isi nominal bayar per tagihan, lalu proses via loket unit.</p>
+    <p class="page-subtitle">Cari siswa per sekolah dengan IDKEU atau nama, isi jumlah dibayar, lalu proses via prosedur loket unit atau BMT.</p>
 </header>
 
 @if (session('status'))
@@ -52,20 +52,27 @@
 
             <div>
                 <label for="id_keu" class="form-label">IDKEU</label>
-                <input
+                <x-siswa-suggest-input
                     id="id_keu"
-                    type="text"
                     name="id_keu"
-                    value="{{ $filters['id_keu'] }}"
-                    required
+                    :value="$filters['id_keu']"
+                    field="id_keu"
                     placeholder="NOCUST / CUSTID"
-                    class="form-input"
-                >
+                    unit-selector="#CODE01"
+                />
             </div>
 
             <div>
-                <label class="form-label">Nama</label>
-                <input type="text" value="{{ $siswa?->NMCUST ?? '' }}" readonly class="form-input bg-[#f8fafc] dark:bg-slate-900/40">
+                <label for="nama" class="form-label">Nama</label>
+                <x-siswa-suggest-input
+                    id="nama"
+                    name="nama"
+                    type="search"
+                    :value="$filters['nama']"
+                    field="nama"
+                    placeholder="Nama siswa"
+                    unit-selector="#CODE01"
+                />
             </div>
 
             <div>
@@ -75,10 +82,6 @@
         </div>
 
         <div class="flex flex-wrap items-end gap-2">
-            <div class="min-w-[10rem]">
-                <label class="form-label">Jumlah dibayar</label>
-                <input id="jumlah-dibayar-display" type="text" value="0" readonly class="form-input bg-[#f8fafc] font-mono dark:bg-slate-900/40">
-            </div>
             <button type="submit" class="btn-secondary px-4 py-2 text-sm">Cari</button>
         </div>
     </form>
@@ -87,23 +90,79 @@
         id="form-bayar-manual"
         method="POST"
         action="{{ \App\Support\Portal::route('manual-pembayaran.store') }}"
-        class="border-b soft-divider px-4 py-3 sm:px-5"
+        class="flex flex-wrap items-end gap-2 border-b soft-divider px-4 py-3 sm:px-5"
     >
         @csrf
         <input type="hidden" name="CODE01" value="{{ $filters['CODE01'] }}">
-        <input type="hidden" name="id_keu" value="{{ $filters['id_keu'] }}">
+        <input type="hidden" name="id_keu" value="{{ $siswa?->NOCUST ?: $filters['id_keu'] }}">
         <input type="hidden" name="custid" value="{{ $siswa?->CUSTID }}">
+
+        <div class="min-w-[10rem]">
+            <label for="jumlah" class="form-label">Jumlah dibayar</label>
+            <input
+                id="jumlah"
+                type="number"
+                name="jumlah"
+                min="1"
+                step="1"
+                value="{{ old('jumlah') }}"
+                required
+                class="form-input font-mono"
+                @disabled(! $siswa)
+            >
+        </div>
 
         <button
             id="btn-bayar"
             type="submit"
             class="btn-primary px-5 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-            @disabled(! $siswa || $bills->isEmpty())
-            onclick="return confirm('Proses pembayaran loket untuk tagihan terisi?')"
+            @disabled(! $siswa)
+            onclick="return confirm('Proses pembayaran loket sesuai prosedur bank?')"
         >
             Bayar
         </button>
     </form>
+
+    @if ($searched && $matches->count() > 1)
+        <div class="border-b soft-divider px-4 py-3 sm:px-5">
+            <p class="mb-2 text-sm text-[#57534e] dark:text-slate-300">Ditemukan {{ $matches->count() }} siswa. Pilih salah satu untuk memuat tagihan.</p>
+            <div class="overflow-x-auto">
+                <table class="table-shell min-w-[720px]">
+                    <thead>
+                        <tr>
+                            <th>Nama</th>
+                            <th>IDKEU</th>
+                            <th>Kelas &amp; Kelompok</th>
+                            <th>Unit</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($matches as $match)
+                            <tr>
+                                <td class="font-medium">{{ $match->NMCUST ?: '—' }}</td>
+                                <td class="font-mono text-[11px]">{{ $match->NOCUST ?: $match->CUSTID }}</td>
+                                <td class="whitespace-nowrap text-sm">{{ $match->kelasDisplay() }}</td>
+                                <td class="whitespace-nowrap text-sm">{{ $match->DESC01 ?: ($match->CODE01 ?: '—') }}</td>
+                                <td>
+                                    <a
+                                        class="btn-secondary px-3 py-1 text-xs"
+                                        href="{{ \App\Support\Portal::route('manual-pembayaran.index', [
+                                            'CODE01' => $filters['CODE01'],
+                                            'id_keu' => $match->NOCUST ?: $match->CUSTID,
+                                            'cari' => 1,
+                                        ]) }}"
+                                    >
+                                        Pilih
+                                    </a>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @endif
 
     <div class="overflow-x-auto">
         <table class="table-shell min-w-[1400px]">
@@ -116,7 +175,6 @@
                     <th>Nama Tagihan</th>
                     <th class="text-right">Nominal Tagihan</th>
                     <th class="text-right">Total Pembayaran</th>
-                    <th class="text-right">Nominal Bayar</th>
                     <th class="text-right">Discount</th>
                     <th class="text-right">Sisa Pembayaran</th>
                     <th>Status Pemb</th>
@@ -148,21 +206,6 @@
                         <td class="whitespace-nowrap text-sm font-medium">{{ $bill->BILLNM ?: '—' }}</td>
                         <td class="whitespace-nowrap text-right font-mono text-[11px]">{{ $bill->money($bill->BILLAM !== null ? (int) $bill->BILLAM : null) }}</td>
                         <td class="whitespace-nowrap text-right font-mono text-[11px]">{{ $bill->money($terbayar) }}</td>
-                        <td class="whitespace-nowrap">
-                            <input
-                                form="form-bayar-manual"
-                                type="number"
-                                name="bayar[{{ $bill->AA }}]"
-                                min="0"
-                                max="{{ $sisa }}"
-                                step="1"
-                                value="0"
-                                data-pay-input
-                                data-sisa="{{ $sisa }}"
-                                class="form-input w-28 py-1 text-right font-mono text-xs"
-                                aria-label="Nominal bayar {{ $bill->BILLNM }}"
-                            >
-                        </td>
                         <td class="whitespace-nowrap text-right font-mono text-[11px]">{{ $bill->money($bill->DISCAM !== null ? (int) $bill->DISCAM : null) }}</td>
                         <td class="whitespace-nowrap text-right font-mono text-[11px]">{{ $bill->money($sisa) }}</td>
                         <td class="whitespace-nowrap text-sm">{{ $bill->statusPembayaranLabel() }}</td>
@@ -178,9 +221,11 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="18" class="px-4 py-10 text-center text-sm text-[#78716c]">
+                        <td colspan="17" class="px-4 py-10 text-center text-sm text-[#78716c]">
                             @if (! $searched)
-                                Pilih sekolah dan IDKEU lalu klik Cari.
+                                Pilih sekolah, lalu isi IDKEU atau nama, kemudian klik Cari.
+                            @elseif ($matches->count() > 1)
+                                Pilih siswa dari daftar di atas.
                             @elseif (! $siswa)
                                 Siswa tidak ditemukan.
                             @else
@@ -194,49 +239,4 @@
     </div>
 </article>
 
-@push('scripts')
-<script>
-(() => {
-    const inputs = Array.from(document.querySelectorAll('[data-pay-input]'));
-    const display = document.getElementById('jumlah-dibayar-display');
-    const button = document.getElementById('btn-bayar');
-
-    if (!display || !button) {
-        return;
-    }
-
-    const formatId = (value) => new Intl.NumberFormat('id-ID').format(value);
-
-    const refresh = () => {
-        let total = 0;
-
-        inputs.forEach((input) => {
-            const sisa = Number(input.dataset.sisa || 0);
-            let value = Number(input.value || 0);
-
-            if (value < 0) {
-                value = 0;
-            }
-
-            if (value > sisa) {
-                value = sisa;
-                input.value = String(sisa);
-            }
-
-            total += value;
-        });
-
-        display.value = formatId(total);
-        button.disabled = total <= 0 || inputs.length === 0;
-    };
-
-    inputs.forEach((input) => {
-        input.addEventListener('input', refresh);
-        input.addEventListener('change', refresh);
-    });
-
-    refresh();
-})();
-</script>
-@endpush
 @endsection

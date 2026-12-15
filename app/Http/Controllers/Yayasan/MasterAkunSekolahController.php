@@ -58,7 +58,7 @@ class MasterAkunSekolahController extends Controller
 
         $nextUrut = ((int) CyberKey::query()->max('urut')) + 1;
 
-        CyberKey::query()->create([
+        $account = CyberKey::query()->create([
             'urut' => $nextUrut,
             'users' => $validated['users'],
             'ket' => $validated['users'],
@@ -70,6 +70,7 @@ class MasterAkunSekolahController extends Controller
         ]);
 
         YayasanLookups::forgetAll();
+        $account->forgetSchoolAccessCache();
 
         return redirect()
             ->route('yayasan.master.akun-sekolah.index')

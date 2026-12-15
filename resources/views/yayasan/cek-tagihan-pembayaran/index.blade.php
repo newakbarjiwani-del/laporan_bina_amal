@@ -35,20 +35,20 @@
 
             <div>
                 <label for="id_keu" class="form-label">IDKEU</label>
-                <input
+                <x-siswa-suggest-input
                     id="id_keu"
-                    type="text"
                     name="id_keu"
-                    value="{{ $filters['id_keu'] }}"
-                    required
+                    :value="$filters['id_keu']"
+                    field="id_keu"
                     placeholder="NOCUST / CUSTID"
-                    class="form-input"
-                >
+                    unit-selector="#CODE01"
+                    required
+                />
             </div>
 
             <div>
                 <label class="form-label">Nama</label>
-                <input type="text" value="{{ $siswa?->NMCUST ?? '' }}" readonly class="form-input bg-[#f8fafc] dark:bg-slate-900/40">
+                <input id="nama" type="text" value="{{ $siswa?->NMCUST ?? '' }}" readonly class="form-input bg-[#f8fafc] dark:bg-slate-900/40">
             </div>
         </div>
 

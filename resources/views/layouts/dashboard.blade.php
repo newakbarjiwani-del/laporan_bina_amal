@@ -9,7 +9,9 @@
 
 @section('content')
 <div class="min-h-screen">
-    <aside class="sidebar-shell sidebar-rail sidebar-rail--unit border-b print:hidden lg:border-b-0">
+    <button type="button" class="sidebar-backdrop print:hidden" data-sidebar-backdrop aria-hidden="true" tabindex="-1"></button>
+
+    <aside id="app-sidebar" class="sidebar-shell sidebar-rail sidebar-rail--unit print:hidden" data-sidebar aria-label="Navigasi unit">
         <div class="sidebar-waves" aria-hidden="true">
             <svg class="sidebar-waves__svg" viewBox="0 0 400 320" preserveAspectRatio="none">
                 <path d="M-30 190 C50 120 110 250 180 175 C255 95 300 240 390 155 C430 120 455 110 480 95 L480 340 L-30 340 Z" fill="rgba(37,99,235,0.35)"/>
@@ -17,45 +19,46 @@
             </svg>
         </div>
         <div class="border-b soft-divider px-4 py-4">
-            <div class="flex items-center gap-3">
-                <div class="sidebar-logo-box flex h-10 w-10 shrink-0 items-center justify-center p-1">
-                    <img src="{{ asset('logo.png') }}" alt="Logo Bina Amal" class="h-full w-full object-contain" width="40" height="40">
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex min-w-0 items-center gap-3">
+                    <div class="sidebar-logo-box flex h-10 w-10 shrink-0 items-center justify-center p-1">
+                        <img src="{{ asset('logo.png') }}" alt="Logo Bina Amal" class="h-full w-full object-contain" width="40" height="40">
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-[10px] font-semibold tracking-[0.16em] text-slate-400 uppercase">Unit</p>
+                        <h1 class="truncate text-[0.95rem] font-bold text-white">Portal Laporan</h1>
+                    </div>
                 </div>
-                <div class="min-w-0">
-                    <p class="text-[10px] font-semibold tracking-[0.16em] text-sky-200/80 uppercase">Unit</p>
-                    <h1 class="truncate text-[0.95rem] font-bold text-white">Portal Laporan</h1>
-                </div>
+                <button type="button" class="topbar-menu-btn border-white/15 bg-white/5 text-white hover:bg-white/10 dark:border-white/15 dark:bg-white/5 dark:text-white dark:hover:bg-white/10" data-sidebar-close aria-label="Tutup menu">
+                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                </button>
             </div>
         </div>
 
         <nav class="flex-1 overflow-y-auto px-3 py-4" aria-label="Menu utama">
-            <p class="mb-2 px-2 text-[11px] font-semibold tracking-[0.14em] text-sky-200/70 uppercase">Menu</p>
-            <a href="{{ route('dashboard') }}" @class(['side-link mb-1', 'side-link-active' => request()->routeIs('dashboard')])>
-                <span class="flex items-center gap-2">
-                    <span class="side-folder" style="color:#86efac" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>
-                    </span>
-                    Beranda
+            <p class="side-nav-label">Navigasi</p>
+            <a href="{{ route('dashboard') }}" @class(['side-link side-link--top mb-1', 'side-link-active' => request()->routeIs('dashboard')])>
+                <span class="flex min-w-0 items-center gap-2.5">
+                    <x-sidebar-icon name="dashboard" />
+                    <span class="truncate">Beranda</span>
                 </span>
             </a>
-            <a href="{{ route('laporan.index') }}" @class(['side-link mb-1', 'side-link-active' => request()->routeIs('laporan.*')])>
-                <span class="flex items-center gap-2">
-                    <span class="side-folder" style="color:#93c5fd" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>
-                    </span>
-                    Laporan
+            <a href="{{ route('laporan.index') }}" @class(['side-link side-link--top mb-1', 'side-link-active' => request()->routeIs('laporan.*')])>
+                <span class="flex min-w-0 items-center gap-2.5">
+                    <x-sidebar-icon name="laporan" />
+                    <span class="truncate">Laporan</span>
                 </span>
             </a>
 
             @if (! is_null($schoolCount ?? null) || ! is_null($userCount ?? null))
                 <div class="mt-5 rounded-[0.5rem] border border-white/10 bg-white/10 px-3 py-3">
-                    <p class="text-[11px] font-semibold tracking-[0.12em] text-sky-200/80 uppercase">Sistem</p>
+                    <p class="text-[11px] font-semibold tracking-[0.12em] text-slate-400 uppercase">Sistem</p>
                     <dl class="mt-2 space-y-2 text-sm">
                         @if (! is_null($schoolCount ?? null))
-                            <div class="flex justify-between gap-3"><dt class="text-sky-100/70">Unit</dt><dd class="font-semibold text-white">{{ number_format($schoolCount) }}</dd></div>
+                            <div class="flex justify-between gap-3"><dt class="text-slate-400">Unit</dt><dd class="font-semibold text-white">{{ number_format($schoolCount) }}</dd></div>
                         @endif
                         @if (! is_null($userCount ?? null))
-                            <div class="flex justify-between gap-3"><dt class="text-sky-100/70">Akun</dt><dd class="font-semibold text-white">{{ number_format($userCount) }}</dd></div>
+                            <div class="flex justify-between gap-3"><dt class="text-slate-400">Akun</dt><dd class="font-semibold text-white">{{ number_format($userCount) }}</dd></div>
                         @endif
                     </dl>
                 </div>
@@ -67,7 +70,7 @@
                 <div class="avatar-online">{{ $initials }}</div>
                 <div class="min-w-0">
                     <p class="truncate text-sm font-semibold text-white">{{ $user->displayName() }}</p>
-                    <p class="text-[11px] text-sky-100/70">{{ $user->users }} · {{ $user->kel }}</p>
+                    <p class="text-[11px] text-slate-400">{{ $user->users }} · {{ $user->kel }}</p>
                 </div>
             </div>
             <form method="POST" action="{{ route('logout') }}">
@@ -81,10 +84,15 @@
     </aside>
 
     <div class="sidebar-offset sidebar-offset--unit flex min-h-screen min-w-0 flex-col">
-        <header class="topbar-shell sticky top-0 z-10 flex items-center justify-between gap-4 border-b px-5 py-3 print:hidden sm:px-6">
-            <div>
-                <p class="text-xs font-medium text-[#64748b]">Yayasan Bina Amal</p>
-                <p class="text-sm font-semibold text-[#0f172a] dark:text-slate-100">@yield('title', 'Beranda')</p>
+        <header class="topbar-shell sticky top-0 z-10 flex items-center justify-between gap-3 border-b px-4 py-3 print:hidden sm:px-6">
+            <div class="flex min-w-0 items-center gap-2.5">
+                <button type="button" class="topbar-menu-btn" data-sidebar-open aria-controls="app-sidebar" aria-expanded="false" aria-label="Buka menu">
+                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                </button>
+                <div class="min-w-0">
+                    <p class="truncate text-xs font-medium text-[#64748b]">Yayasan Bina Amal</p>
+                    <p class="truncate text-sm font-semibold text-[#0f172a] dark:text-slate-100">@yield('title', 'Beranda')</p>
+                </div>
             </div>
             <button type="button" data-theme-toggle class="btn-secondary px-3 py-2" aria-label="Ubah mode">
                 <span data-theme-label class="text-xs font-medium">Terang</span>

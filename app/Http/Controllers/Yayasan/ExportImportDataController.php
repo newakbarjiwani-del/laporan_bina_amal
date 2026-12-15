@@ -47,9 +47,9 @@ class ExportImportDataController extends Controller
         }
 
         SimpleXlsx::write($path, [
-            ['NIS', 'NAMA', 'GENDER', 'UNIT', 'KELAS', 'KELOMPOK', 'ANGKATAN', 'ALAMAT', 'NAMA ORTU', 'NO WA'],
-            ['240100001', 'Anak Testing 1', 'L', 'SDIT BINA AMAL 01', 'KELAS 1', 'ADAM', '2025/2026 - GANJIL', 'Jl. Melati No. 1', 'Orang Tua Testing 1', '081234567890'],
-            ['240100002', 'Anak Testing 2', 'P', 'SDIT BINA AMAL 01', 'KELAS 1', 'HAWA', '2025/2026 - GANJIL', 'Jl. Mawar No. 2', 'Orang Tua Testing 2', '081298765432'],
+            ['NIS', 'NAMA', 'GENDER', 'KELAS', 'KELOMPOK', 'ANGKATAN', 'ALAMAT', 'GENUS', 'NO WA WALSAN'],
+            ['1111115', 'ICT TEST 5', 'L', 'ICT', 'TESTING', '2026/2027', 'Semarang', 'Niko', '081234567890'],
+            ['240100002', 'Anak Testing 2', 'P', 'KELAS 1', 'HAWA', '2025/2026 - GANJIL', 'Jl. Mawar No. 2', 'Orang Tua Testing 2', '081298765432'],
         ]);
 
         return response()->download(
@@ -79,13 +79,12 @@ class ExportImportDataController extends Controller
             $nocust = trim((string) ($row[0] ?? ''));
             $nama = trim((string) ($row[1] ?? ''));
             $gender = trim((string) ($row[2] ?? ''));
-            $unit = trim((string) ($row[3] ?? ''));
-            $kelas = trim((string) ($row[4] ?? ''));
-            $kelompok = trim((string) ($row[5] ?? ''));
-            $angkatan = trim((string) ($row[6] ?? ''));
-            $alamat = trim((string) ($row[7] ?? ''));
-            $ortu = trim((string) ($row[8] ?? ''));
-            $noWa = trim((string) ($row[9] ?? ''));
+            $kelas = trim((string) ($row[3] ?? ''));
+            $kelompok = trim((string) ($row[4] ?? ''));
+            $angkatan = trim((string) ($row[5] ?? ''));
+            $alamat = trim((string) ($row[6] ?? ''));
+            $genus = trim((string) ($row[7] ?? ''));
+            $noWaWalsan = trim((string) ($row[8] ?? ''));
 
             $preview[] = [
                 'id_keu' => ltrim(str_replace(["'", '`', ' ', '.'], '', $nocust), '0') ?: $nocust,
@@ -97,20 +96,21 @@ class ExportImportDataController extends Controller
                 'semester' => $angkatan !== '' ? $angkatan : '-',
                 'alamat' => $alamat !== '' ? $alamat : '-',
                 'no_pendaftaran' => '-',
-                'orang_tua' => $ortu !== '' ? $ortu : '-',
+                'genus' => $genus !== '' ? $genus : '-',
+                'no_wa_walsan' => $noWaWalsan !== '' ? $noWaWalsan : '-',
                 'payload' => [
                     'nim_raw' => $nocust,
                     'nama_raw' => $nama,
                     'desc02' => $kelas,
-                    'code02' => $unit,
+                    'code02' => (string) $school->DESC01,
                     'code01' => (string) $school->CODE01,
                     'desc03' => $kelompok,
                     'desc04' => $angkatan,
                     'desc05' => $alamat,
                     'code04' => $gender,
-                    'genus' => $ortu,
+                    'genus' => $genus,
                     'code05' => '',
-                    'no_wa' => $noWa,
+                    'no_wa' => $noWaWalsan,
                 ],
             ];
         }

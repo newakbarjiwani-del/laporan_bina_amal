@@ -24,11 +24,21 @@
         <form method="GET" action="{{ \App\Support\Portal::route('cashless.transaksi.index') }}" class="flex flex-wrap items-end gap-2">
             <div class="min-w-[7rem] flex-1">
                 <label for="id_keu" class="form-label">IDKEU</label>
-                <input id="id_keu" type="text" name="id_keu" value="{{ $filters['id_keu'] }}" class="form-input">
+                <x-siswa-suggest-input
+                    id="id_keu"
+                    name="id_keu"
+                    :value="$filters['id_keu']"
+                    field="id_keu"
+                />
             </div>
             <div class="min-w-[9rem] flex-[1.2]">
                 <label for="nama" class="form-label">Nama</label>
-                <input id="nama" type="text" name="nama" value="{{ $filters['nama'] }}" class="form-input">
+                <x-siswa-suggest-input
+                    id="nama"
+                    name="nama"
+                    :value="$filters['nama']"
+                    field="nama"
+                />
             </div>
             <div class="min-w-[11rem] flex-[1.4]">
                 <label for="kelas" class="form-label">Kelas</label>

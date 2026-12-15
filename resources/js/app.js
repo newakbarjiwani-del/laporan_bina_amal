@@ -78,6 +78,24 @@ function applyTheme(theme) {
     });
 }
 
+function bootPasswordToggle() {
+    document.querySelectorAll('[data-password-toggle]').forEach((button) => {
+        const inputId = button.getAttribute('aria-controls');
+        const input = inputId ? document.getElementById(inputId) : null;
+
+        if (! input) {
+            return;
+        }
+
+        button.addEventListener('click', () => {
+            const showing = input.type === 'text';
+            input.type = showing ? 'password' : 'text';
+            button.setAttribute('aria-pressed', showing ? 'false' : 'true');
+            button.textContent = showing ? 'Tampilkan' : 'Sembunyikan';
+        });
+    });
+}
+
 function bootThemeToggle() {
     document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
         button.addEventListener('click', () => {
@@ -140,6 +158,69 @@ function bootSidebarAccordion() {
             }
         });
     });
+}
+
+function bootMobileSidebar() {
+    const sidebar = document.querySelector('[data-sidebar]');
+    const backdrop = document.querySelector('[data-sidebar-backdrop]');
+    const openButtons = Array.from(document.querySelectorAll('[data-sidebar-open]'));
+    const closeButtons = Array.from(document.querySelectorAll('[data-sidebar-close]'));
+
+    if (! sidebar || openButtons.length === 0) {
+        return;
+    }
+
+    const desktopQuery = window.matchMedia('(min-width: 1024px)');
+
+    const syncButtons = (open) => {
+        openButtons.forEach((button) => {
+            button.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+    };
+
+    const setOpen = (open) => {
+        const next = Boolean(open) && ! desktopQuery.matches;
+
+        sidebar.classList.toggle('is-open', next);
+        backdrop?.classList.toggle('is-open', next);
+        document.body.classList.toggle('sidebar-open', next);
+        sidebar.setAttribute('aria-hidden', desktopQuery.matches ? 'false' : (next ? 'false' : 'true'));
+        syncButtons(next);
+
+        if (backdrop) {
+            backdrop.setAttribute('aria-hidden', next ? 'false' : 'true');
+        }
+    };
+
+    openButtons.forEach((button) => {
+        button.addEventListener('click', () => setOpen(true));
+    });
+
+    closeButtons.forEach((button) => {
+        button.addEventListener('click', () => setOpen(false));
+    });
+
+    backdrop?.addEventListener('click', () => setOpen(false));
+
+    sidebar.querySelectorAll('a[href]').forEach((link) => {
+        link.addEventListener('click', () => setOpen(false));
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            setOpen(false);
+        }
+    });
+
+    const handleViewportChange = () => setOpen(false);
+
+    if (typeof desktopQuery.addEventListener === 'function') {
+        desktopQuery.addEventListener('change', handleViewportChange);
+    } else if (typeof desktopQuery.addListener === 'function') {
+        desktopQuery.addListener(handleViewportChange);
+    }
+
+    setOpen(false);
 }
 
 function rowMatches(row, query) {
@@ -459,13 +540,246 @@ function bootTopLoadingBar() {
     }
 }
 
+function bootSiswaSuggest() {
+    const MIN_CHARS = 3;
+
+    document.querySelectorAll('[data-siswa-suggest]').forEach((root) => {
+        const input = root.querySelector('[data-siswa-suggest-input]');
+        const list = root.querySelector('[data-siswa-suggest-list]');
+        const url = root.getAttribute('data-siswa-suggest-url');
+        const field = root.getAttribute('data-siswa-suggest-field') || 'id_keu';
+
+        if (! input || ! list || ! url) {
+            return;
+        }
+
+        if (list.parentElement !== document.body) {
+            document.body.appendChild(list);
+        }
+
+        let debounceTimer = null;
+        let abortController = null;
+        let items = [];
+        let activeIndex = -1;
+
+        const placeList = () => {
+            const rect = input.getBoundingClientRect();
+            list.style.left = `${rect.left}px`;
+            list.style.top = `${rect.bottom + 4}px`;
+            list.style.width = `${rect.width}px`;
+        };
+
+        const showList = () => {
+            list.hidden = false;
+            list.classList.remove('hidden');
+            placeList();
+            input.setAttribute('aria-expanded', 'true');
+        };
+
+        const hideList = () => {
+            list.hidden = true;
+            list.classList.add('hidden');
+            list.replaceChildren();
+            input.setAttribute('aria-expanded', 'false');
+            items = [];
+            activeIndex = -1;
+        };
+
+        const showStatus = (text) => {
+            list.replaceChildren();
+            const status = document.createElement('li');
+            status.className = 'px-3 py-2 text-[#64748b] dark:text-slate-400';
+            status.textContent = text;
+            list.appendChild(status);
+            showList();
+        };
+
+        const highlight = () => {
+            Array.from(list.children).forEach((child, index) => {
+                child.classList.toggle('bg-sky-50', index === activeIndex);
+                child.classList.toggle('dark:bg-slate-800', index === activeIndex);
+            });
+        };
+
+        const fillFields = (item) => {
+            const form = input.closest('form');
+            const idKeuInput = form?.querySelector('[name="id_keu"], #id_keu');
+            const namaInput = form?.querySelector('[name="nama"], #nama');
+            const unitSelector = root.getAttribute('data-siswa-suggest-unit');
+            const unitSelect = unitSelector
+                ? form?.querySelector(unitSelector)
+                : form?.querySelector('[name="unit"], [name="CODE01"], #unit, #CODE01');
+            const kelasSelect = form?.querySelector('[name="kelas"], #kelas');
+
+            if (idKeuInput) {
+                idKeuInput.value = item.id_keu || '';
+            }
+
+            if (namaInput) {
+                namaInput.value = item.nama || '';
+            }
+
+            if (unitSelect && item.unit) {
+                const hasOption = Array.from(unitSelect.options || []).some((option) => option.value === item.unit);
+                if (hasOption) {
+                    unitSelect.value = item.unit;
+                }
+            }
+
+            if (kelasSelect && item.kelas_value) {
+                const hasKelas = Array.from(kelasSelect.options || []).some((option) => option.value === item.kelas_value);
+                if (hasKelas) {
+                    kelasSelect.value = item.kelas_value;
+                }
+            }
+
+            hideList();
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+
+        const render = (rows) => {
+            items = rows;
+            activeIndex = rows.length > 0 ? 0 : -1;
+            list.replaceChildren();
+
+            if (rows.length === 0) {
+                showStatus('Tidak ada siswa yang cocok.');
+                return;
+            }
+
+            rows.forEach((item, index) => {
+                const option = document.createElement('li');
+                option.setAttribute('role', 'option');
+                option.className = 'cursor-pointer px-3 py-2 text-left text-[#0f172a] hover:bg-sky-50 dark:text-slate-100 dark:hover:bg-slate-800';
+
+                const title = document.createElement('div');
+                title.className = 'font-medium';
+                title.textContent = item.nama || '—';
+
+                const meta = document.createElement('div');
+                meta.className = 'muted-text mt-0.5 font-mono text-xs';
+                const unitLabel = item.unit_nama || item.unit || '';
+                meta.textContent = [item.id_keu, unitLabel, item.kelas].filter(Boolean).join(' · ');
+
+                option.append(title, meta);
+                option.addEventListener('mousedown', (event) => {
+                    event.preventDefault();
+                    fillFields(item);
+                });
+
+                if (index === 0) {
+                    option.classList.add('bg-sky-50', 'dark:bg-slate-800');
+                }
+
+                list.appendChild(option);
+            });
+
+            showList();
+        };
+
+        const fetchSuggestions = () => {
+            const query = input.value.trim();
+
+            if (query.length < MIN_CHARS) {
+                hideList();
+                return;
+            }
+
+            if (abortController) {
+                abortController.abort();
+            }
+
+            abortController = new AbortController();
+            const params = new URLSearchParams({
+                q: query,
+                field,
+            });
+
+            const form = input.closest('form');
+            const unitSelector = root.getAttribute('data-siswa-suggest-unit');
+            const unitSelect = unitSelector
+                ? form?.querySelector(unitSelector)
+                : form?.querySelector('[name="unit"], [name="CODE01"]');
+
+            if (unitSelect?.value) {
+                params.set('unit', unitSelect.value);
+            }
+
+            showStatus('Mencari…');
+
+            fetch(`${url}?${params.toString()}`, {
+                credentials: 'same-origin',
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                signal: abortController.signal,
+            })
+                .then((response) => (response.ok ? response.json() : Promise.reject()))
+                .then((payload) => {
+                    render(Array.isArray(payload?.data) ? payload.data : []);
+                })
+                .catch((error) => {
+                    if (error?.name !== 'AbortError') {
+                        showStatus('Gagal memuat pilihan. Coba ketik lagi.');
+                    }
+                });
+        };
+
+        input.addEventListener('input', () => {
+            window.clearTimeout(debounceTimer);
+            debounceTimer = window.setTimeout(fetchSuggestions, 120);
+        });
+
+        input.addEventListener('keydown', (event) => {
+            if (list.hidden) {
+                return;
+            }
+
+            if (event.key === 'ArrowDown' && items.length > 0) {
+                event.preventDefault();
+                activeIndex = (activeIndex + 1) % items.length;
+                highlight();
+            } else if (event.key === 'ArrowUp' && items.length > 0) {
+                event.preventDefault();
+                activeIndex = (activeIndex - 1 + items.length) % items.length;
+                highlight();
+            } else if (event.key === 'Enter' && activeIndex >= 0 && items[activeIndex]) {
+                event.preventDefault();
+                fillFields(items[activeIndex]);
+            } else if (event.key === 'Escape') {
+                hideList();
+            }
+        });
+
+        input.addEventListener('blur', () => {
+            window.setTimeout(hideList, 120);
+        });
+
+        window.addEventListener('resize', () => {
+            if (! list.hidden) {
+                placeList();
+            }
+        });
+
+        window.addEventListener('scroll', () => {
+            if (! list.hidden) {
+                placeList();
+            }
+        }, true);
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     bootThemeToggle();
+    bootPasswordToggle();
     bootSidebarAccordion();
+    bootMobileSidebar();
     bootTableFilter();
     bootTableGrouping();
     bootGlobalFilterBridge();
     bootFlashToasts();
     bootDetailToggle();
     bootTopLoadingBar();
+    bootSiswaSuggest();
 });

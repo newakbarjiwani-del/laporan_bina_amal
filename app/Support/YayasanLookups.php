@@ -124,6 +124,110 @@ class YayasanLookups
     }
 
     /**
+     * @return Collection<int, array{value: string, label: string}>
+     */
+    public static function unitOptions(): Collection
+    {
+        /** @var list<array{value: string, label: string}> $cached */
+        $cached = Cache::remember('yayasan.lookups.unit_options', self::TTL_SECONDS, function (): array {
+            $namesByCode = MstSekolah::query()
+                ->whereNotNull('CODE01')
+                ->where('CODE01', '!=', '')
+                ->orderBy('CODE01')
+                ->get(['CODE01', 'DESC01'])
+                ->mapWithKeys(function (MstSekolah $school): array {
+                    $code = trim((string) $school->CODE01);
+                    $name = trim((string) $school->DESC01);
+
+                    return [$code => $name !== '' ? $name : $code];
+                });
+
+            $options = [];
+
+            foreach ($namesByCode as $code => $name) {
+                $options[$code] = [
+                    'value' => $code,
+                    'label' => $name === $code ? $code : $name.' ('.$code.')',
+                ];
+            }
+
+            $fromStudents = Scctcust::query()
+                ->select('CODE01', 'DESC01')
+                ->whereNotNull('CODE01')
+                ->where('CODE01', '!=', '')
+                ->distinct()
+                ->orderBy('CODE01')
+                ->get();
+
+            foreach ($fromStudents as $row) {
+                $code = trim((string) $row->CODE01);
+
+                if ($code === '' || isset($options[$code])) {
+                    continue;
+                }
+
+                $name = trim((string) $row->DESC01);
+
+                $options[$code] = [
+                    'value' => $code,
+                    'label' => $name !== '' && $name !== $code ? $name.' ('.$code.')' : $code,
+                ];
+            }
+
+            return collect($options)
+                ->sortBy('value', SORT_NATURAL)
+                ->values()
+                ->all();
+        });
+
+        return collect(is_array($cached) ? $cached : []);
+    }
+
+    /**
+     * @param  list<string>|null  $codes
+     * @return Collection<int, array{value: string, label: string}>
+     */
+    public static function unitOptionsForCodes(?array $codes): Collection
+    {
+        $options = self::unitOptions();
+
+        if ($codes === null) {
+            return $options;
+        }
+
+        $filtered = $options
+            ->filter(fn (array $option): bool => in_array($option['value'], $codes, true))
+            ->values();
+
+        $present = $filtered->pluck('value')->all();
+        $missing = array_values(array_diff($codes, $present));
+
+        if ($missing === []) {
+            return $filtered;
+        }
+
+        $namesByCode = MstSekolah::query()
+            ->whereIn('CODE01', $missing)
+            ->get(['CODE01', 'DESC01'])
+            ->mapWithKeys(function (MstSekolah $school): array {
+                $code = trim((string) $school->CODE01);
+                $name = trim((string) $school->DESC01);
+
+                return [$code => $name !== '' ? $name : $code];
+            });
+
+        foreach ($missing as $code) {
+            $name = (string) ($namesByCode[$code] ?? $code);
+            $filtered->push([
+                'value' => $code,
+                'label' => $name !== $code ? $name.' ('.$code.')' : $code,
+            ]);
+        }
+
+        return $filtered->sortBy('value', SORT_NATURAL)->values();
+    }
+
+    /**
      * @return Collection<int, string>
      */
     public static function billPeriodes(bool $onlyPaid = false): Collection
@@ -276,6 +380,7 @@ class YayasanLookups
             'yayasan.lookups.angkatans',
             'yayasan.lookups.kelompoks',
             'yayasan.lookups.units',
+            'yayasan.lookups.unit_options',
             'yayasan.lookups.bill_periodes',
             'yayasan.lookups.bill_periodes_lunas',
             'yayasan.lookups.bill_names',

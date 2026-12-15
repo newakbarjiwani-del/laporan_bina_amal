@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\CyberKey;
+use App\Models\MstSekolah;
 use App\Models\Scctcust;
 use App\Models\Sccttran;
 use App\Models\SccttranCashless;
@@ -183,6 +184,51 @@ test('non yayasan cannot access saldo va pages', function () {
     $this->actingAs($user)
         ->get(route('yayasan.saldo-va-saku.index'))
         ->assertForbidden();
+});
+
+test('admfak only sees own unit on saldo va saku', function () {
+    MstSekolah::query()->create([
+        'id' => 12,
+        'CODE01' => '12',
+        'DESC01' => 'SDIT 12',
+    ]);
+
+    MstSekolah::query()->create([
+        'id' => 14,
+        'CODE01' => '14',
+        'DESC01' => 'TKIT',
+    ]);
+
+    Scctcust::query()->create([
+        'NOCUST' => '121526001',
+        'NMCUST' => 'SISWA UNIT SENDIRI',
+        'STCUST' => '1',
+        'CODE01' => '12',
+        'DESC02' => 'B',
+    ]);
+
+    Scctcust::query()->create([
+        'NOCUST' => '141526001',
+        'NMCUST' => 'SISWA UNIT LAIN',
+        'STCUST' => '1',
+        'CODE01' => '14',
+        'DESC02' => 'A',
+    ]);
+
+    $this->actingAs(saldoVaUnitUser())
+        ->get(route('admfak.saldo-va-saku.index'))
+        ->assertOk()
+        ->assertSee('SISWA UNIT SENDIRI')
+        ->assertDontSee('SISWA UNIT LAIN')
+        ->assertDontSee('Semua / YAYASAN')
+        ->assertSee('SDIT 12 (12)')
+        ->assertDontSee('TKIT (14)');
+
+    $this->actingAs(saldoVaUnitUser())
+        ->get(route('admfak.saldo-va-saku.index', ['unit' => '14']))
+        ->assertOk()
+        ->assertSee('SISWA UNIT SENDIRI')
+        ->assertDontSee('SISWA UNIT LAIN');
 });
 
 test('inactive students are hidden from saldo va list', function () {

@@ -43,7 +43,13 @@
             </div>
             <div>
                 <label for="id_keu" class="form-label">ID Keu</label>
-                <input id="id_keu" type="text" name="id_keu" value="{{ $filters['id_keu'] }}" placeholder="Contoh: 1687" class="form-input">
+                <x-siswa-suggest-input
+                    id="id_keu"
+                    name="id_keu"
+                    :value="$filters['id_keu']"
+                    field="id_keu"
+                    placeholder="Contoh: 1687"
+                />
             </div>
             <div>
                 <label for="kelas" class="form-label">Kelas (unit + kelas)</label>
@@ -56,7 +62,14 @@
             </div>
             <div>
                 <label for="nama" class="form-label">Nama</label>
-                <input id="nama" type="search" name="nama" value="{{ $filters['nama'] }}" placeholder="Nama siswa" class="form-input">
+                <x-siswa-suggest-input
+                    id="nama"
+                    name="nama"
+                    type="search"
+                    :value="$filters['nama']"
+                    field="nama"
+                    placeholder="Nama siswa"
+                />
             </div>
             <div>
                 <label for="nama_tagihan" class="form-label">Nama tagihan</label>

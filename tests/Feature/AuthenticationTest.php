@@ -2,7 +2,9 @@
 
 use App\Models\CyberKey;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 
 uses(RefreshDatabase::class);
 
@@ -42,8 +44,8 @@ test('login requires turnstile when enabled', function () {
         'services.turnstile.secret' => '1x0000000000000000000000000000000AA',
     ]);
 
-    \Illuminate\Support\Facades\Http::fake([
-        'challenges.cloudflare.com/*' => \Illuminate\Support\Facades\Http::response([
+    Http::fake([
+        'challenges.cloudflare.com/*' => Http::response([
             'success' => false,
             'error-codes' => ['invalid-input-response'],
         ]),
@@ -83,21 +85,21 @@ test('user with password must provide the correct password', function () {
     $this->post(route('login.store'), [
         'username' => 'tkit02',
         'password' => 'rahasia',
-    ])->assertRedirect(route('dashboard'));
+    ])->assertRedirect(route('admfak.dashboard'));
 
     $this->assertAuthenticated();
 });
 
 test('user can login with legacy md5 password without throwing', function () {
     // Bypass the hashed cast so a raw MD5 value remains in the database.
-    \Illuminate\Support\Facades\DB::table('cyber_key')->where('urut', 80)->update([
+    DB::table('cyber_key')->where('urut', 80)->update([
         'password' => md5('123'),
     ]);
 
     $this->post(route('login.store'), [
         'username' => 'tkit02',
         'password' => '123',
-    ])->assertRedirect(route('dashboard'));
+    ])->assertRedirect(route('admfak.dashboard'));
 
     $this->assertAuthenticated();
 });

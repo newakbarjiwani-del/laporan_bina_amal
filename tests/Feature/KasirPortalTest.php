@@ -75,6 +75,9 @@ function seedKasirBilling(): array
         'BILLAM' => 100000,
         'PAYMENTLEFT' => 100000,
         'PAIDST' => '0',
+        'FSTSBolehBayar' => 1,
+        'isINSTALLABLE' => '1',
+        'INSTALLMENT' => '0',
         'BTA' => '2026/2027',
     ]);
 
@@ -103,6 +106,18 @@ function seedKasirBilling(): array
         'PAIDST' => '1',
         'PAIDDT' => '2026-09-20 10:00:00',
         'BTA' => '2026/2027',
+    ]);
+
+    Sccttran::query()->create([
+        'urut' => 6000,
+        'CUSTID' => $own->CUSTID,
+        'METODE' => 'TOP UP',
+        'TRXDATE' => '2026-09-20 09:00:00',
+        'NOREFF' => 'LOKET_UNIT',
+        'KDCHANNEL' => 'LOKET_UNIT',
+        'DEBET' => 0,
+        'KREDIT' => 150000,
+        'ISREVERSAL' => '0',
     ]);
 
     Sccttran::query()->create([
@@ -198,16 +213,12 @@ test('kasir can search and pay own unit student', function () {
         ->assertSee('YUSYA AZZIKRA')
         ->assertSee('BPI');
 
-    $bill = Scctbill::query()->where('AA', 5001)->firstOrFail();
-
     $this->actingAs($user)
         ->post(route('kasir.manual-pembayaran.store'), [
             'CODE01' => '14',
             'id_keu' => '142425030',
             'custid' => $own->CUSTID,
-            'bayar' => [
-                (string) $bill->AA => 25000,
-            ],
+            'jumlah' => 25000,
         ])
         ->assertRedirect()
         ->assertSessionHas('status');

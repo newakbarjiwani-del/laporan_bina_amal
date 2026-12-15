@@ -52,6 +52,7 @@ test('admfak login lands on admfak dashboard with school menu', function () {
         ->assertSee('Update WA Walsan')
         ->assertSee('Keuangan')
         ->assertSee('Tagihan Siswa')
+        ->assertSee('Buat Tagihan Excel')
         ->assertSee('Manual Pembayaran')
         ->assertSee('Cek Tagihan & Pembayaran')
         ->assertSee('Data Tagihan Lunas')
@@ -74,6 +75,10 @@ test('admfak can open enabled menu pages and cannot open yayasan-only pages', fu
 
     $this->actingAs($user)
         ->get(route('admfak.tagihan-siswa.index'))
+        ->assertOk();
+
+    $this->actingAs($user)
+        ->get(route('admfak.buat-tagihan-excel.index'))
         ->assertOk();
 
     $this->actingAs($user)

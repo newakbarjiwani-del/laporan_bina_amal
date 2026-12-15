@@ -23,6 +23,20 @@ function manualAdmfakUser(): CyberKey
     ]);
 }
 
+function manualBprsUser(): CyberKey
+{
+    return CyberKey::query()->create([
+        'urut' => ((int) CyberKey::query()->max('urut')) + 1,
+        'users' => 'bmtanda',
+        'kunci' => 'kltg',
+        'fid' => '',
+        'ket' => 'BMT ANDA',
+        'kel' => 'bmt',
+        'password' => null,
+        'unit_id' => null,
+    ]);
+}
+
 function manualYayasanUser(): CyberKey
 {
     return CyberKey::query()->create([
@@ -91,6 +105,7 @@ function seedManualPembayaran(): array
         'INSTALLMENT' => '0',
         'isINSTALLABLE' => '1',
         'PAIDST' => '0',
+        'FSTSBolehBayar' => 1,
         'FUrutan' => 0,
         'FTGLTagihan' => '2026-10-01 12:06:00',
         'BTA' => '2026/2027',
@@ -109,6 +124,7 @@ function seedManualPembayaran(): array
         'INSTALLMENT' => '0',
         'isINSTALLABLE' => '1',
         'PAIDST' => '0',
+        'FSTSBolehBayar' => 1,
         'FUrutan' => 2,
         'FTGLTagihan' => '2026-10-01 12:08:00',
         'DISCAM' => 0,
@@ -153,23 +169,22 @@ test('admfak can open manual pembayaran and search unpaid bills', function () {
         ->assertSee('Belum Lunas')
         ->assertSee('BISA DICICIL')
         ->assertSee('Total Pembayaran')
-        ->assertSee('Nominal Bayar')
+        ->assertSee('Jumlah dibayar')
         ->assertSee('100.000')
         ->assertSee('501224240326003');
 });
 
-test('admfak can pay selected bills via loket unit', function () {
-    ['siswa' => $siswa, 'bill' => $bill] = seedManualPembayaran();
+test('admfak can pay via loket unit procedure', function () {
+    ['siswa' => $siswa] = seedManualPembayaran();
+
+    $this->freezeTime();
 
     $this->actingAs(manualAdmfakUser())
         ->post(route('admfak.manual-pembayaran.store'), [
             'CODE01' => '24',
             'id_keu' => '240326003',
             'custid' => $siswa->CUSTID,
-            'bayar' => [
-                (string) $bill->AA => 200000,
-                '502' => 0,
-            ],
+            'jumlah' => 200000,
         ])
         ->assertRedirect(route('admfak.manual-pembayaran.index', [
             'CODE01' => '24',
@@ -180,34 +195,42 @@ test('admfak can pay selected bills via loket unit', function () {
 
     $this->assertDatabaseHas('scctbill', [
         'AA' => 501,
-        'BILLPAID' => 200000,
-        'PAYMENTLEFT' => 331250,
+        'BILLPAID' => 300000,
+        'PAYMENTLEFT' => 231250,
         'PAIDST' => '0',
         'INSTALLMENT' => '1',
     ]);
 
     $this->assertDatabaseHas('sccttran', [
         'CUSTID' => $siswa->CUSTID,
+        'METODE' => 'TOP UP',
+        'KDCHANNEL' => 'LOKET_UNIT',
+        'NOREFF' => 'LOKET_UNIT',
+        'KREDIT' => 200000,
+        'FIDBANK' => '70',
+    ]);
+
+    $this->assertDatabaseHas('sccttran', [
+        'CUSTID' => $siswa->CUSTID,
         'METODE' => 'FROM INVOICE',
         'KDCHANNEL' => 'LOKET_UNIT',
-        'DEBET' => 200000,
+        'DEBET' => 300000,
         'BILLID' => '501',
         'BILLTARGET' => 'BPI',
+        'FIDBANK' => '70',
         'ISREVERSAL' => '0',
     ]);
 });
 
-test('admfak can fully pay a bill', function () {
-    ['siswa' => $siswa, 'bill' => $bill] = seedManualPembayaran();
+test('admfak can fully pay a bill via loket unit procedure', function () {
+    ['siswa' => $siswa] = seedManualPembayaran();
 
     $this->actingAs(manualAdmfakUser())
         ->post(route('admfak.manual-pembayaran.store'), [
             'CODE01' => '24',
             'id_keu' => '240326003',
             'custid' => $siswa->CUSTID,
-            'bayar' => [
-                (string) $bill->AA => 531250,
-            ],
+            'jumlah' => 431250,
         ])
         ->assertRedirect()
         ->assertSessionHas('status');
@@ -217,11 +240,18 @@ test('admfak can fully pay a bill', function () {
         'BILLPAID' => 531250,
         'PAYMENTLEFT' => 0,
         'PAIDST' => '1',
+        'NOREFF' => 'LOKET_UNIT',
+    ]);
+
+    $this->assertDatabaseHas('scctbill', [
+        'AA' => 502,
+        'BILLPAID' => 0,
+        'PAIDST' => '0',
     ]);
 });
 
-test('payment rejects amount above remaining balance', function () {
-    ['siswa' => $siswa, 'bill' => $bill] = seedManualPembayaran();
+test('payment rejects empty amount', function () {
+    ['siswa' => $siswa] = seedManualPembayaran();
 
     $this->actingAs(manualAdmfakUser())
         ->from(route('admfak.manual-pembayaran.index', [
@@ -233,12 +263,107 @@ test('payment rejects amount above remaining balance', function () {
             'CODE01' => '24',
             'id_keu' => '240326003',
             'custid' => $siswa->CUSTID,
-            'bayar' => [
-                (string) $bill->AA => 600000,
-            ],
+            'jumlah' => 0,
         ])
         ->assertRedirect()
-        ->assertSessionHasErrors('bayar');
+        ->assertSessionHasErrors('jumlah');
+});
+
+test('bprs pays via loket bmt procedure', function () {
+    ['siswa' => $siswa] = seedManualPembayaran();
+
+    $this->actingAs(manualBprsUser())
+        ->post(route('bprs.manual-pembayaran.store'), [
+            'CODE01' => '24',
+            'id_keu' => '240326003',
+            'custid' => $siswa->CUSTID,
+            'jumlah' => 50000,
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('status');
+
+    $this->assertDatabaseHas('sccttran', [
+        'CUSTID' => $siswa->CUSTID,
+        'METODE' => 'TOP UP',
+        'KDCHANNEL' => 'LOKET_BMT',
+        'NOREFF' => 'LOKET_BMT',
+        'KREDIT' => 50000,
+        'FIDBANK' => '69',
+    ]);
+});
+
+test('yayasan can search student by name', function () {
+    seedManualPembayaran();
+
+    $this->actingAs(manualYayasanUser())
+        ->get(route('yayasan.manual-pembayaran.index', [
+            'CODE01' => '24',
+            'nama' => 'ALMASYIFA',
+            'cari' => 1,
+        ]))
+        ->assertOk()
+        ->assertSee('ALMASYIFA HAFIZ SHAQUEENA')
+        ->assertSee('BPI')
+        ->assertSee('240326003');
+});
+
+test('name search lists matching students to pick from', function () {
+    seedManualPembayaran();
+
+    Scctcust::query()->create([
+        'NOCUST' => '240326099',
+        'NMCUST' => 'ALMASYIFA PUTRI',
+        'STCUST' => '1',
+        'CODE01' => '24',
+        'DESC01' => 'SDIT BINA AMAL 04',
+        'DESC02' => 'KELAS 2',
+        'DESC03' => 'HAWA',
+    ]);
+
+    $this->actingAs(manualYayasanUser())
+        ->get(route('yayasan.manual-pembayaran.index', [
+            'CODE01' => '24',
+            'nama' => 'ALMASYIFA',
+            'cari' => 1,
+        ]))
+        ->assertOk()
+        ->assertSee('Ditemukan 2 siswa')
+        ->assertSee('ALMASYIFA HAFIZ SHAQUEENA')
+        ->assertSee('ALMASYIFA PUTRI')
+        ->assertSee('240326099')
+        ->assertDontSee('BPI');
+});
+
+test('admfak cannot search other school student by name', function () {
+    seedManualPembayaran();
+
+    $this->actingAs(manualAdmfakUser())
+        ->get(route('admfak.manual-pembayaran.index', [
+            'CODE01' => '14',
+            'nama' => 'ANAK TKIT',
+            'cari' => 1,
+        ]))
+        ->assertOk()
+        ->assertSee('Siswa tidak ditemukan')
+        ->assertDontSee('Ditemukan');
+});
+
+test('student name in search results is escaped', function () {
+    seedManualPembayaran();
+
+    Scctcust::query()->where('NOCUST', '240326003')->update([
+        'NMCUST' => "<script>alert('xss')</script>",
+    ]);
+
+    $this->actingAs(manualYayasanUser())
+        ->get(route('yayasan.manual-pembayaran.index', [
+            'CODE01' => '24',
+            'nama' => 'script',
+            'cari' => 1,
+        ]))
+        ->assertOk()
+        ->assertDontSee("<script>alert('xss')</script>", false)
+        ->assertSee('&lt;script&gt;', false);
 });
 
 test('admfak cannot search other school student', function () {

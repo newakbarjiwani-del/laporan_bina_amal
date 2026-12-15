@@ -36,19 +36,18 @@
     >
         <div class="min-w-[12rem] flex-1">
             <label for="id_keu" class="form-label">IDKEU</label>
-            <input
+            <x-siswa-suggest-input
                 id="id_keu"
-                type="text"
                 name="id_keu"
-                value="{{ $filters['id_keu'] }}"
-                required
+                :value="$filters['id_keu']"
+                field="id_keu"
                 placeholder="No induk / CUSTID"
-                class="form-input"
-            >
+                required
+            />
         </div>
         <div class="min-w-[14rem] flex-[1.4]">
             <label class="form-label">Nama</label>
-            <input type="text" value="{{ $siswa?->NMCUST ?? '' }}" readonly class="form-input bg-[#f8fafc] dark:bg-slate-900/40">
+            <input id="nama" type="text" value="{{ $siswa?->NMCUST ?? '' }}" readonly class="form-input bg-[#f8fafc] dark:bg-slate-900/40">
         </div>
         <button type="submit" class="btn-secondary px-4 py-2 text-sm">Lihat</button>
     </form>

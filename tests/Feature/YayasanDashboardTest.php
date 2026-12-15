@@ -57,7 +57,11 @@ test('admyys can view yayasan dashboard', function () {
         ->assertSee('Ringkasan Yayasan')
         ->assertSee('Master Sekolah')
         ->assertSee('Keuangan')
-        ->assertSee('Cashless Saku Kartu');
+        ->assertSee('Cashless Saku Kartu')
+        ->assertSee('TPA BINA AMAL')
+        ->assertSee('Tanpa rekening')
+        ->assertSee('Kesiapan menu')
+        ->assertDontSee('Unit Summary');
 });
 
 test('admyys visiting unit dashboard is redirected to yayasan', function () {

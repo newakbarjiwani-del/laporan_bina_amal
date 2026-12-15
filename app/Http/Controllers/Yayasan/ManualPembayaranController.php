@@ -33,34 +33,42 @@ class ManualPembayaranController extends Controller
 
         $code01 = trim((string) $request->query('CODE01', ''));
         $idKeu = trim((string) $request->query('id_keu', ''));
+        $nama = trim((string) $request->query('nama', ''));
 
         if ($code01 === '' && $schools->count() === 1) {
             $code01 = (string) $schools->first()->CODE01;
         }
 
         $siswa = null;
+        $matches = collect();
         $bills = collect();
         $saldo = 0;
-        $searched = $request->boolean('cari') || ($code01 !== '' && $idKeu !== '');
+        $searched = $request->boolean('cari')
+            || ($code01 !== '' && ($idKeu !== '' || $nama !== ''));
 
-        if ($searched && $code01 !== '' && $idKeu !== '') {
-            $siswa = $this->manualPembayaran->findStudent($code01, $idKeu, $codes);
+        if ($searched && $code01 !== '' && ($idKeu !== '' || $nama !== '')) {
+            $matches = $this->manualPembayaran->findStudents($code01, $idKeu, $nama, $codes);
 
-            if ($siswa !== null) {
+            if ($matches->count() === 1) {
+                $siswa = $matches->first();
                 $bills = $this->manualPembayaran->unpaidBills((int) $siswa->CUSTID);
                 $saldo = $this->manualPembayaran->saldoSpp((int) $siswa->CUSTID);
+                $nama = (string) $siswa->NMCUST;
+                $idKeu = (string) ($siswa->NOCUST ?: $siswa->CUSTID);
             }
         }
 
         return view('yayasan.manual-pembayaran.index', [
             'schools' => $schools,
             'siswa' => $siswa,
+            'matches' => $matches,
             'bills' => $bills,
             'saldo' => $saldo,
             'searched' => $searched,
             'filters' => [
                 'CODE01' => $code01,
                 'id_keu' => $idKeu,
+                'nama' => $nama,
             ],
         ]);
     }
@@ -91,8 +99,8 @@ class ManualPembayaranController extends Controller
         try {
             $result = $this->manualPembayaran->pay(
                 $siswa,
-                $validated['bayar'] ?? [],
-                $user,
+                (int) $validated['jumlah'],
+                Portal::isBprs(),
             );
         } catch (InvalidArgumentException $exception) {
             return redirect()
@@ -101,10 +109,11 @@ class ManualPembayaranController extends Controller
                     'id_keu' => $validated['id_keu'],
                     'cari' => 1,
                 ])
-                ->withErrors(['bayar' => $exception->getMessage()]);
+                ->withErrors(['jumlah' => $exception->getMessage()]);
         }
 
         $totalLabel = number_format($result['total'], 0, ',', '.');
+        $loket = $result['channel'] === 'LOKET_BMT' ? 'loket BMT' : 'loket unit';
 
         return redirect()
             ->route(Portal::routeName('manual-pembayaran.index'), [
@@ -112,6 +121,6 @@ class ManualPembayaranController extends Controller
                 'id_keu' => $validated['id_keu'],
                 'cari' => 1,
             ])
-            ->with('status', "Berhasil bayar {$result['updated']} tagihan (Rp {$totalLabel}) via loket unit.");
+            ->with('status', "Berhasil proses pembayaran Rp {$totalLabel} via {$loket} ({$result['updated']} tagihan teralokasi).");
     }
 }

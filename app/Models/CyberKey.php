@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 
 #[Fillable(['users', 'kunci', 'fid', 'ket', 'kel', 'urut', 'password', 'unit_id'])]
@@ -20,6 +21,11 @@ class CyberKey extends Authenticatable
     public $incrementing = false;
 
     public $timestamps = false;
+
+    /**
+     * @var list<string>|null|false
+     */
+    private mixed $memoSchoolAccessCodes = false;
 
     /**
      * @return array<string, string>
@@ -154,6 +160,48 @@ class CyberKey extends Authenticatable
      */
     public function schoolAccessCodes(): ?array
     {
+        if ($this->memoSchoolAccessCodes !== false) {
+            return $this->memoSchoolAccessCodes;
+        }
+
+        /** @var list<string>|null $resolved */
+        $resolved = Cache::remember(
+            $this->schoolAccessCacheKey(),
+            120,
+            fn (): ?array => $this->resolveSchoolAccessCodes(),
+        );
+
+        return $this->memoSchoolAccessCodes = $resolved;
+    }
+
+    public function forgetSchoolAccessCache(): void
+    {
+        Cache::forget($this->schoolAccessCacheKey());
+        $this->memoSchoolAccessCodes = false;
+    }
+
+    public function canAccessSchoolCode(string $code01): bool
+    {
+        $codes = $this->schoolAccessCodes();
+
+        if ($codes === null) {
+            return true;
+        }
+
+        return in_array(trim($code01), $codes, true);
+    }
+
+    /**
+     * Resolve school ids from comma-separated tokens.
+     * Prefer CODE01 match; only fall back to mst_sekolah.id when CODE01 misses.
+     *
+     * @return list<int>
+     */
+    /**
+     * @return list<string>|null
+     */
+    private function resolveSchoolAccessCodes(): ?array
+    {
         $schoolIds = $this->reportSchoolIds();
 
         if ($schoolIds === null) {
@@ -175,15 +223,9 @@ class CyberKey extends Authenticatable
             ->all();
     }
 
-    public function canAccessSchoolCode(string $code01): bool
+    private function schoolAccessCacheKey(): string
     {
-        $codes = $this->schoolAccessCodes();
-
-        if ($codes === null) {
-            return true;
-        }
-
-        return in_array(trim($code01), $codes, true);
+        return 'cyber_key.school_access_codes.'.$this->urut;
     }
 
     /**
@@ -203,13 +245,29 @@ class CyberKey extends Authenticatable
             return [];
         }
 
+        $numericIds = $tokens
+            ->filter(fn (string $token): bool => ctype_digit($token))
+            ->map(fn (string $token): int => (int) $token)
+            ->unique()
+            ->values()
+            ->all();
+
+        $schools = MstSekolah::query()
+            ->where(function (Builder $builder) use ($tokens, $numericIds): void {
+                $builder->whereIn('CODE01', $tokens->all());
+
+                if ($numericIds !== []) {
+                    $builder->orWhereIn('id', $numericIds);
+                }
+            })
+            ->get(['id', 'CODE01']);
+
         $matchedIds = collect();
 
         foreach ($tokens as $token) {
-            $byCode = MstSekolah::query()
-                ->where('CODE01', $token)
-                ->pluck('id')
-                ->map(fn ($id): int => (int) $id);
+            $byCode = $schools
+                ->filter(fn (MstSekolah $school): bool => trim((string) $school->CODE01) === $token)
+                ->map(fn (MstSekolah $school): int => (int) $school->id);
 
             if ($byCode->isNotEmpty()) {
                 $matchedIds = $matchedIds->merge($byCode);
@@ -221,10 +279,9 @@ class CyberKey extends Authenticatable
                 continue;
             }
 
-            $byId = MstSekolah::query()
-                ->where('id', (int) $token)
-                ->pluck('id')
-                ->map(fn ($id): int => (int) $id);
+            $byId = $schools
+                ->filter(fn (MstSekolah $school): bool => (int) $school->id === (int) $token)
+                ->map(fn (MstSekolah $school): int => (int) $school->id);
 
             $matchedIds = $matchedIds->merge($byId);
         }

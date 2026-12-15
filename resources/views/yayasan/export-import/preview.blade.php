@@ -31,20 +31,20 @@
     </div>
 
     <div class="overflow-x-auto">
-        <table class="table-shell min-w-full" data-cols="10">
+        <table class="table-shell min-w-full" data-cols="11">
             <thead>
                 <tr>
                     <th>No</th>
                     <th>Id keu</th>
                     <th>Nama</th>
                     <th>Gender</th>
-                    <th>Sekolah</th>
                     <th>Kelas</th>
                     <th>Kelompok</th>
-                    <th>Semester</th>
+                    <th>Angkatan</th>
                     <th>Alamat</th>
+                    <th>Genus</th>
+                    <th>No WA Walsan</th>
                     <th>No pendaftaran</th>
-                    <th>Orang tua</th>
                 </tr>
             </thead>
             <tbody>
@@ -54,13 +54,13 @@
                         <td class="font-medium">{{ $row['id_keu'] }}</td>
                         <td>{{ $row['nama'] }}</td>
                         <td>{{ $row['gender'] }}</td>
-                        <td>{{ $row['sekolah'] }}</td>
                         <td>{{ $row['kelas'] }}</td>
                         <td>{{ $row['kelompok'] }}</td>
                         <td>{{ $row['semester'] }}</td>
                         <td>{{ $row['alamat'] }}</td>
+                        <td>{{ $row['genus'] ?? $row['orang_tua'] ?? '—' }}</td>
+                        <td>{{ $row['no_wa_walsan'] ?? '—' }}</td>
                         <td>{{ $row['no_pendaftaran'] }}</td>
-                        <td>{{ $row['orang_tua'] }}</td>
                     </tr>
                 @endforeach
             </tbody>

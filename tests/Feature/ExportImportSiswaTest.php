@@ -66,9 +66,9 @@ function makeImportXlsx(): UploadedFile
     $path = sys_get_temp_dir().DIRECTORY_SEPARATOR.'import-siswa-'.uniqid('', true).'.xlsx';
 
     SimpleXlsx::write($path, [
-        ['NIS', 'NAMA', 'GENDER', 'UNIT', 'KELAS', 'KELOMPOK', 'ANGKATAN', 'ALAMAT', 'NAMA ORTU', 'NO WA'],
-        ['001234567', 'BUDI SANTOSO', 'L', 'SDIT BINA AMAL 01', 'KELAS 1', 'ADAM', '2025/2026 - GANJIL', 'Jl. Melati 1', 'SITI', '08123456789'],
-        ['001234568', 'SITI AMINAH', 'P', 'SDIT BINA AMAL 01', 'KELAS 1', 'HAWA', '2025/2026 - GANJIL', 'Jl. Mawar 2', 'AHMAD', '08129876543'],
+        ['NIS', 'NAMA', 'GENDER', 'KELAS', 'KELOMPOK', 'ANGKATAN', 'ALAMAT', 'GENUS', 'NO WA WALSAN'],
+        ['001234567', 'BUDI SANTOSO', 'L', 'KELAS 1', 'ADAM', '2025/2026 - GANJIL', 'Jl. Melati 1', 'SITI', '08123456789'],
+        ['001234568', 'SITI AMINAH', 'P', 'KELAS 1', 'HAWA', '2025/2026 - GANJIL', 'Jl. Mawar 2', 'AHMAD', '08129876543'],
     ]);
 
     return new UploadedFile($path, 'import-siswa.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
@@ -79,7 +79,9 @@ test('yayasan can open export import page and download template', function () {
         ->get(route('yayasan.export-import.index'))
         ->assertOk()
         ->assertSee('Export Import Data')
-        ->assertSee('Download Template');
+        ->assertSee('Download Template')
+        ->assertSee('Unit')
+        ->assertSee('NO WA WALSAN');
 
     $response = $this->actingAs(importYayasanUser())
         ->get(route('yayasan.export-import.template'))
@@ -91,8 +93,12 @@ test('yayasan can open export import page and download template', function () {
     $rows = SimpleXlsx::read($temp);
     @unlink($temp);
 
-    expect($rows[1][1] ?? null)->toBe('Anak Testing 1')
-        ->and($rows[2][1] ?? null)->toBe('Anak Testing 2');
+    expect($rows[0] ?? [])->toBe(['NIS', 'NAMA', 'GENDER', 'KELAS', 'KELOMPOK', 'ANGKATAN', 'ALAMAT', 'GENUS', 'NO WA WALSAN'])
+        ->and($rows[0] ?? [])->not->toContain('UNIT')
+        ->and($rows[0] ?? [])->not->toContain('NO WA')
+        ->and($rows[1][1] ?? null)->toBe('ICT TEST 5')
+        ->and($rows[1][7] ?? null)->toBe('Niko')
+        ->and($rows[1][8] ?? null)->toBe('081234567890');
 });
 
 test('non yayasan cannot access export import', function () {
@@ -124,7 +130,8 @@ test('yayasan can upload excel and see preview', function () {
         ->assertSee('2025/2026 - GANJIL')
         ->assertSee('Jl. Melati 1')
         ->assertSee('SITI')
-        ->assertSee('-')
+        ->assertSee('08123456789')
+        ->assertSee('No WA Walsan')
         ->assertSee('2 baris');
 });
 
